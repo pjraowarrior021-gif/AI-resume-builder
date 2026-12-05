@@ -1,0 +1,132 @@
+export interface ContactInfo {
+  name: string;
+  email: string;
+  phone: string;
+  location: string;
+  links: string[];
+}
+
+export interface ExperienceItem {
+  id: string;
+  company: string;
+  role: string;
+  startDate: string;
+  endDate: string;
+  location: string;
+  bullets: string[];
+}
+
+export interface ProjectItem {
+  id: string;
+  name: string;
+  techStack: string[];
+  link: string;
+  bullets: string[];
+}
+
+export interface SkillCategory {
+  name: string;
+  items: string[];
+}
+
+export interface SkillsSection {
+  categories: SkillCategory[];
+}
+
+export interface EducationItem {
+  institution: string;
+  degree: string;
+  year: string;
+  details: string;
+}
+
+export type ImagePlacement =
+  | 'header_avatar'
+  | 'projects'
+  | 'certifications'
+  | 'achievements'
+  | 'footer';
+
+export interface ResumeImage {
+  id: string;
+  label: string;
+  placement: ImagePlacement;
+  dataUrl: string;
+}
+
+export interface ResumeData {
+  contact: ContactInfo;
+  summary: string;
+  experience: ExperienceItem[];
+  projects: ProjectItem[];
+  skills: SkillsSection;
+  education: EducationItem[];
+  certifications: string[];
+  achievements: string[];
+  images: ResumeImage[];
+}
+
+export interface TailoringPreferences {
+  targetRole: string;
+  tone: 'concise' | 'impact-driven' | 'executive' | 'technical';
+  pageLimit: 1 | 2;
+  focusAreas: string;
+}
+
+export interface ClarifyingQuestion {
+  id: string;
+  targetSection: string;
+  question: string;
+  reason: string;
+}
+
+export interface ClarifyingAnswer {
+  questionId: string;
+  answer: string;
+}
+
+export interface GapAnalysisResult {
+  matchScore: number;
+  matchedKeywords: string[];
+  missingKeywords: string[];
+  clarifyingQuestions: ClarifyingQuestion[];
+}
+
+export interface DiffEntry {
+  section: string;
+  itemId: string;
+  before: string;
+  after: string;
+  rationale: string;
+}
+
+export interface ATSReport {
+  overallScore: number;
+  pageEstimate: number;
+  warnings: string[];
+  sectionOrder: string[];
+}
+
+export interface AnalyzeResponse {
+  parsedResume: ResumeData;
+  gapAnalysis: GapAnalysisResult;
+}
+
+export interface TailoredResumeResult {
+  tailoredResume: ResumeData;
+  changes: DiffEntry[];
+  atsReport: ATSReport;
+}
+
+export interface ChatEditResponse {
+  updatedResume: ResumeData;
+  assistantMessage: string;
+  changes: DiffEntry[];
+}
+
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  editCount?: number;
+}

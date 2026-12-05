@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/api/client.ts","./src/components/agentchatcolumn.tsx","./src/components/atsscorecard.tsx","./src/components/clarifyingquestions.tsx","./src/components/diffview.tsx","./src/components/inputpanel.tsx","./src/components/resumepreview.tsx","./src/types/resume.ts"],"version":"5.8.3"}
