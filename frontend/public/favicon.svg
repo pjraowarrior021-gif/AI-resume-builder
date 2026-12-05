@@ -1,7 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#18181B" />
-  <path d="M18 10h19l12 12v32H18z" fill="#FAF8F5" />
-  <path d="M37 10v13h12" fill="#E5E0D8" />
-  <path d="M25 32h17M25 39h17M25 46h10" fill="none" stroke="#52525B" stroke-linecap="round" stroke-width="3" />
-  <path d="M18 55h31" fill="none" stroke="#9F1239" stroke-linecap="round" stroke-width="4" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="12" fill="#9F1239" />
+  <rect x="6" y="6" width="52" height="52" rx="8" fill="none" stroke="#FAF8F5" stroke-opacity="0.28" stroke-width="1.5" />
+  <text
+    x="32"
+    y="45"
+    text-anchor="middle"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-size="40"
+    font-weight="700"
+    fill="#FAF8F5"
+  >F</text>
 </svg>
