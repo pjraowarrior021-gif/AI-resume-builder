@@ -133,6 +133,7 @@ export interface ChatMessage {
 
 export type ResumeTemplate = 'executive' | 'modern' | 'compact' | 'emerald';
 export type ResumeDensity = 'airy' | 'balanced' | 'compact';
+export type ResumeFontStyle = 'editorial' | 'modern' | 'classic';
 
 export interface CoverLetterResponse {
   subject: string;

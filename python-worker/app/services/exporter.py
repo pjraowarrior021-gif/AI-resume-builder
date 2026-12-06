@@ -64,7 +64,12 @@ def _scaled_rl_image(img_item: ResumeImage, max_w_in: float, max_h_in: float) ->
     return RLImage(buf, width=w_in * inch, height=h_in * inch)
 
 
-def export_pdf(resume: ResumeData, template: str = "executive", density: str = "balanced") -> bytes:
+def export_pdf(
+    resume: ResumeData,
+    template: str = "executive",
+    density: str = "balanced",
+    font_style: str = "editorial",
+) -> bytes:
     """Render an executive, ATS-parseable single-column PDF with optional embedded images."""
     accent_hex = {
         "executive": "#1E3A8A",
@@ -75,6 +80,9 @@ def export_pdf(resume: ResumeData, template: str = "executive", density: str = "
     accent = colors.HexColor(accent_hex)
     is_compact = template == "compact" or density == "compact"
     is_airy = density == "airy" and template != "compact"
+    head_font = "Times-Bold" if font_style in ("editorial", "classic") else "Helvetica-Bold"
+    body_font = "Times-Roman" if font_style == "classic" else "Helvetica"
+    body_bold = "Times-Bold" if font_style == "classic" else "Helvetica-Bold"
     buffer = BytesIO()
     page_w, _ = letter
     margin = (0.45 if is_compact else 0.62 if is_airy else 0.55) * inch
@@ -93,7 +101,7 @@ def export_pdf(resume: ResumeData, template: str = "executive", density: str = "
     name_style = ParagraphStyle(
         "ResumeName",
         parent=base["Heading1"],
-        fontName="Helvetica-Bold",
+        fontName=head_font,
         fontSize=19,
         leading=23,
         textColor=INK,
@@ -103,7 +111,7 @@ def export_pdf(resume: ResumeData, template: str = "executive", density: str = "
     contact_style = ParagraphStyle(
         "ResumeContact",
         parent=base["Normal"],
-        fontName="Helvetica",
+        fontName=body_font,
         fontSize=9.2,
         leading=13,
         textColor=MUTED,
@@ -112,7 +120,7 @@ def export_pdf(resume: ResumeData, template: str = "executive", density: str = "
     section_style = ParagraphStyle(
         "ResumeSection",
         parent=base["Heading2"],
-        fontName="Helvetica-Bold",
+        fontName=body_bold,
         fontSize=9.8 if is_compact else 10.5,
         leading=12 if is_compact else 13,
         textColor=accent,
@@ -122,7 +130,7 @@ def export_pdf(resume: ResumeData, template: str = "executive", density: str = "
     item_left_style = ParagraphStyle(
         "ItemLeft",
         parent=base["Normal"],
-        fontName="Helvetica-Bold",
+        fontName=body_bold,
         fontSize=10,
         leading=13,
         textColor=INK,
@@ -130,7 +138,7 @@ def export_pdf(resume: ResumeData, template: str = "executive", density: str = "
     item_right_style = ParagraphStyle(
         "ItemRight",
         parent=base["Normal"],
-        fontName="Helvetica",
+        fontName=body_font,
         fontSize=9,
         leading=13,
         textColor=MUTED,
@@ -139,7 +147,7 @@ def export_pdf(resume: ResumeData, template: str = "executive", density: str = "
     body_style = ParagraphStyle(
         "ResumeBody",
         parent=base["Normal"],
-        fontName="Helvetica",
+        fontName=body_font,
         fontSize=9.5,
         leading=13,
         textColor=INK,
@@ -335,7 +343,12 @@ def export_pdf(resume: ResumeData, template: str = "executive", density: str = "
     return buffer.getvalue()
 
 
-def export_docx(resume: ResumeData, template: str = "executive", density: str = "balanced") -> bytes:
+def export_docx(
+    resume: ResumeData,
+    template: str = "executive",
+    density: str = "balanced",
+    font_style: str = "editorial",
+) -> bytes:
     """Render an executive, ATS-safe DOCX document with optional embedded images."""
     accent_rgb = {
         "executive": RGBColor(30, 58, 138),

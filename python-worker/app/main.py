@@ -181,7 +181,7 @@ async def linkedin_optimize(payload: LinkedInOptimizeRequest) -> LinkedInOptimiz
 
 @app.post("/api/export/pdf")
 def download_pdf(payload: ExportRequest) -> Response:
-    pdf_bytes = export_pdf(payload.resume, payload.template, payload.density)
+    pdf_bytes = export_pdf(payload.resume, payload.template, payload.density, payload.fontStyle)
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
@@ -191,7 +191,7 @@ def download_pdf(payload: ExportRequest) -> Response:
 
 @app.post("/api/export/docx")
 def download_docx(payload: ExportRequest) -> Response:
-    docx_bytes = export_docx(payload.resume, payload.template, payload.density)
+    docx_bytes = export_docx(payload.resume, payload.template, payload.density, payload.fontStyle)
     return Response(
         content=docx_bytes,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",

@@ -154,6 +154,7 @@ class ExportRequest(BaseModel):
     resume: ResumeData
     template: Literal["executive", "modern", "compact", "emerald"] = "executive"
     density: Literal["airy", "balanced", "compact"] = "balanced"
+    fontStyle: Literal["editorial", "modern", "classic"] = "editorial"
 
 
 class CoverLetterRequest(BaseModel):

@@ -1,13 +1,22 @@
-import { ArrowDown, ArrowUp, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Pencil, ZoomIn, ZoomOut } from 'lucide-react';
 import { useState } from 'react';
-import type { ImagePlacement, ResumeData, ResumeDensity, ResumeTemplate } from '../types/resume';
+import type {
+  ImagePlacement,
+  ResumeData,
+  ResumeDensity,
+  ResumeFontStyle,
+  ResumeTemplate,
+} from '../types/resume';
 
 interface ResumePreviewProps {
   resume: ResumeData | null;
   template: ResumeTemplate;
   density: ResumeDensity;
+  fontStyle: ResumeFontStyle;
   onTemplateChange: (next: ResumeTemplate) => void;
   onDensityChange: (next: ResumeDensity) => void;
+  onFontStyleChange: (next: ResumeFontStyle) => void;
+  onUpdateResume?: (next: ResumeData) => void;
   onLoadSample?: () => void;
 }
 
@@ -65,12 +74,16 @@ export function ResumePreview({
   resume,
   template,
   density,
+  fontStyle,
   onTemplateChange,
   onDensityChange,
+  onFontStyleChange,
+  onUpdateResume,
   onLoadSample,
 }: ResumePreviewProps) {
   const [sectionOrder, setSectionOrder] = useState<SectionKey[]>(DEFAULT_ORDER);
   const [zoom, setZoom] = useState<'fit' | 'full'>('full');
+  const [inlineEdit, setInlineEdit] = useState(false);
 
   const accentColor =
     TEMPLATE_SWATCHES.find((s) => s.id === template)?.color ?? '#1E3A8A';
@@ -89,6 +102,11 @@ export function ResumePreview({
         ? 'mt-5'
         : 'mt-4';
 
+  const headingFontClass =
+    fontStyle === 'modern' ? 'font-sans' : 'font-editorial';
+  const bodyFontClass =
+    fontStyle === 'classic' ? 'font-editorial' : 'font-sans';
+
   const moveSection = (key: SectionKey, dir: -1 | 1) => {
     setSectionOrder((prev) => {
       const idx = prev.indexOf(key);
@@ -100,12 +118,41 @@ export function ResumePreview({
     });
   };
 
+  const updateName = (name: string) => {
+    if (!resume || !onUpdateResume) return;
+    onUpdateResume({ ...resume, contact: { ...resume.contact, name } });
+  };
+
+  const updateSummary = (summary: string) => {
+    if (!resume || !onUpdateResume) return;
+    onUpdateResume({ ...resume, summary });
+  };
+
+  const updateExpBullet = (expIdx: number, bulletIdx: number, value: string) => {
+    if (!resume || !onUpdateResume) return;
+    const nextExp = resume.experience.map((exp, i) =>
+      i === expIdx
+        ? { ...exp, bullets: exp.bullets.map((b, bi) => (bi === bulletIdx ? value : b)) }
+        : exp,
+    );
+    onUpdateResume({ ...resume, experience: nextExp });
+  };
+
+  const updateProjBullet = (projIdx: number, bulletIdx: number, value: string) => {
+    if (!resume || !onUpdateResume) return;
+    const nextProj = resume.projects.map((proj, i) =>
+      i === projIdx
+        ? { ...proj, bullets: proj.bullets.map((b, bi) => (bi === bulletIdx ? value : b)) }
+        : proj,
+    );
+    onUpdateResume({ ...resume, projects: nextProj });
+  };
+
   return (
     <div className="rounded-xl border border-[#DFDBD2] bg-[#EAE6DF] p-3 sm:p-5">
       {/* Paper Style Toolbar */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E5E0D8] bg-white px-3 py-2">
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Resume color templates">
-          <span className="mr-1 text-[11px] font-semibold text-[#52525B]">Style:</span>
           {TEMPLATE_SWATCHES.map((sw) => {
             const active = template === sw.id;
             return (
@@ -133,7 +180,18 @@ export function ResumePreview({
           })}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Font pairing"
+            value={fontStyle}
+            onChange={(e) => onFontStyleChange(e.target.value as ResumeFontStyle)}
+            className="min-h-[32px] rounded-md border border-[#E5E0D8] bg-[#FAF8F5] px-2 py-1 text-[11px] font-semibold text-[#18181B] focus:border-[#9F1239] focus:outline-none"
+          >
+            <option value="editorial">Editorial Serif</option>
+            <option value="modern">Modern Sans</option>
+            <option value="classic">Classic All-Serif</option>
+          </select>
+
           <div className="inline-flex rounded-md border border-[#E5E0D8] bg-[#FAF8F5] p-0.5">
             {(['airy', 'balanced', 'compact'] as const).map((d) => (
               <button
@@ -150,6 +208,31 @@ export function ResumePreview({
               </button>
             ))}
           </div>
+
+          {resume && onUpdateResume && (
+            <button
+              type="button"
+              onClick={() => setInlineEdit((v) => !v)}
+              aria-pressed={inlineEdit}
+              className={`inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
+                inlineEdit
+                  ? 'border-[#9F1239] bg-[#9F1239] text-white'
+                  : 'border-[#E5E0D8] bg-white text-[#18181B] hover:bg-[#FAF8F5]'
+              }`}
+            >
+              {inlineEdit ? (
+                <>
+                  <Check className="h-3 w-3" aria-hidden="true" />
+                  Done Editing
+                </>
+              ) : (
+                <>
+                  <Pencil className="h-3 w-3" aria-hidden="true" />
+                  Edit Sheet
+                </>
+              )}
+            </button>
+          )}
 
           <button
             type="button"
@@ -189,10 +272,16 @@ export function ResumePreview({
           </div>
         </div>
       ) : (
-        <div className={zoom === 'fit' ? 'mx-auto origin-top scale-[0.92] transition-transform' : 'mx-auto transition-transform'}>
+        <div
+          className={
+            zoom === 'fit'
+              ? 'mx-auto origin-top scale-[0.92] transition-transform'
+              : 'mx-auto transition-transform'
+          }
+        >
           <article
             aria-label="Formatted resume preview"
-            className={`mx-auto min-h-[780px] max-w-[760px] rounded border border-[#DFDBD2] bg-white text-[#18181B] shadow-[0_14px_38px_-12px_rgba(24,24,27,0.16)] ${padClass}`}
+            className={`mx-auto min-h-[780px] max-w-[760px] rounded border border-[#DFDBD2] bg-white text-[#18181B] shadow-[0_14px_38px_-12px_rgba(24,24,27,0.16)] ${padClass} ${bodyFontClass}`}
           >
             {(() => {
               const contactItems = [
@@ -210,10 +299,22 @@ export function ResumePreview({
                   className="flex items-center justify-between gap-4 border-b-2 pb-3"
                   style={{ borderColor: accentColor }}
                 >
-                  <div>
-                    <h2 className="font-editorial text-2xl font-bold tracking-tight text-[#18181B] sm:text-[26px]">
-                      {resume.contact.name || 'Candidate Name'}
-                    </h2>
+                  <div className="min-w-0 flex-1">
+                    {inlineEdit ? (
+                      <input
+                        type="text"
+                        aria-label="Edit candidate name"
+                        value={resume.contact.name}
+                        onChange={(e) => updateName(e.target.value)}
+                        className={`w-full rounded border border-dashed border-[#9F1239]/60 bg-[#FAF8F5] px-2 py-0.5 text-2xl font-bold tracking-tight text-[#18181B] focus:outline-none ${headingFontClass}`}
+                      />
+                    ) : (
+                      <h2
+                        className={`text-2xl font-bold tracking-tight text-[#18181B] sm:text-[26px] ${headingFontClass}`}
+                      >
+                        {resume.contact.name || 'Candidate Name'}
+                      </h2>
+                    )}
                     {contactItems.length > 0 && (
                       <p className="mt-1 text-xs text-[#52525B]">{contactItems.join('  |  ')}</p>
                     )}
@@ -265,7 +366,19 @@ export function ResumePreview({
                 return (
                   <section key={key} className={gapClass}>
                     <SectionHeader title="Summary" />
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#18181B]">{resume.summary}</p>
+                    {inlineEdit ? (
+                      <textarea
+                        rows={3}
+                        aria-label="Edit summary"
+                        value={resume.summary}
+                        onChange={(e) => updateSummary(e.target.value)}
+                        className="mt-1.5 w-full rounded border border-dashed border-[#9F1239]/60 bg-[#FAF8F5] p-2 text-xs leading-relaxed text-[#18181B] focus:outline-none"
+                      />
+                    ) : (
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#18181B]">
+                        {resume.summary}
+                      </p>
+                    )}
                   </section>
                 );
               }
@@ -288,7 +401,19 @@ export function ResumePreview({
                           </div>
                           <ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-relaxed text-[#18181B]">
                             {exp.bullets.map((b, bIdx) => (
-                              <li key={bIdx}>{b}</li>
+                              <li key={bIdx}>
+                                {inlineEdit ? (
+                                  <input
+                                    type="text"
+                                    aria-label={`Edit experience bullet ${bIdx + 1}`}
+                                    value={b}
+                                    onChange={(e) => updateExpBullet(idx, bIdx, e.target.value)}
+                                    className="w-full rounded border border-dashed border-[#9F1239]/50 bg-[#FAF8F5] px-1.5 py-0.5 text-xs text-[#18181B] focus:outline-none"
+                                  />
+                                ) : (
+                                  b
+                                )}
+                              </li>
                             ))}
                           </ul>
                         </div>
@@ -318,7 +443,19 @@ export function ResumePreview({
                           </div>
                           <ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-relaxed text-[#18181B]">
                             {proj.bullets.map((b, bIdx) => (
-                              <li key={bIdx}>{b}</li>
+                              <li key={bIdx}>
+                                {inlineEdit ? (
+                                  <input
+                                    type="text"
+                                    aria-label={`Edit project bullet ${bIdx + 1}`}
+                                    value={b}
+                                    onChange={(e) => updateProjBullet(idx, bIdx, e.target.value)}
+                                    className="w-full rounded border border-dashed border-[#9F1239]/50 bg-[#FAF8F5] px-1.5 py-0.5 text-xs text-[#18181B] focus:outline-none"
+                                  />
+                                ) : (
+                                  b
+                                )}
+                              </li>
                             ))}
                           </ul>
                         </div>

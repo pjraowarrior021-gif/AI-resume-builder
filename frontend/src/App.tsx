@@ -44,6 +44,7 @@ import type {
   LinkedInOptimizeResponse,
   ResumeData,
   ResumeDensity,
+  ResumeFontStyle,
   ResumeImage,
   ResumeTemplate,
   SavedVersion,
@@ -165,6 +166,9 @@ export function App() {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [template, setTemplate] = useState<ResumeTemplate>('executive');
   const [density, setDensity] = useState<ResumeDensity>('balanced');
+  const [fontStyle, setFontStyle] = useState<ResumeFontStyle>('editorial');
+  const [workspaceMode, setWorkspaceMode] = useState<'studio' | 'career'>('studio');
+  const [careerTab, setCareerTab] = useState<'cover' | 'interview' | 'linkedin' | 'jobs'>('cover');
   const [coverLetter, setCoverLetter] = useState<CoverLetterResponse | null>(null);
   const [isGeneratingCover, setIsGeneratingCover] = useState(false);
   const [interviewPrep, setInterviewPrep] = useState<InterviewPrepResponse | null>(null);
@@ -188,9 +192,7 @@ export function App() {
     }
   });
   const [showSaved, setShowSaved] = useState(false);
-  const [activeTab, setActiveTab] = useState<
-    'preview' | 'diff' | 'parser' | 'cover' | 'interview' | 'linkedin' | 'jobs'
-  >('preview');
+  const [activeTab, setActiveTab] = useState<'preview' | 'diff' | 'parser'>('preview');
   const [mobilePane, setMobilePane] = useState<'source' | 'editor' | 'preview'>('source');
 
   useEffect(() => {
@@ -388,12 +390,20 @@ export function App() {
     setError(null);
     setIsExporting(format);
     try {
-      await downloadExportedResume(format, activeResume, template, density);
+      await downloadExportedResume(format, activeResume, template, density, fontStyle);
       setStatusNote(`Downloaded tailored-resume.${format}.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : `Failed to export ${format.toUpperCase()}.`);
     } finally {
       setIsExporting(null);
+    }
+  };
+
+  const handleInlineUpdateResume = (next: ResumeData) => {
+    if (tailoredResume) {
+      setTailoredResume(next);
+    } else {
+      setParsedResume(next);
     }
   };
 
@@ -514,9 +524,42 @@ export function App() {
               </div>
             </div>
 
+            <div
+              role="tablist"
+              aria-label="Primary workspace mode"
+              className="hidden items-center rounded-lg border border-[#E5E0D8] bg-[#F3F0EA] p-0.5 sm:inline-flex"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={workspaceMode === 'studio'}
+                onClick={() => setWorkspaceMode('studio')}
+                className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                  workspaceMode === 'studio'
+                    ? 'bg-white text-[#18181B] shadow-xs'
+                    : 'text-[#52525B] hover:text-[#18181B]'
+                }`}
+              >
+                Resume Studio
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={workspaceMode === 'career'}
+                onClick={() => setWorkspaceMode('career')}
+                className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                  workspaceMode === 'career'
+                    ? 'bg-white text-[#18181B] shadow-xs'
+                    : 'text-[#52525B] hover:text-[#18181B]'
+                }`}
+              >
+                Career Suite
+              </button>
+            </div>
+
             <ol
               aria-label="Workflow progress"
-              className="hidden items-center gap-2 border-l border-[#E5E0D8] pl-4 text-xs lg:flex"
+              className="hidden items-center gap-2 border-l border-[#E5E0D8] pl-4 text-xs xl:flex"
             >
               <li className={`font-semibold ${resumeText.trim() ? 'text-[#047857]' : 'text-[#18181B]'}`}>
                 1. Source &amp; JD
@@ -668,6 +711,101 @@ export function App() {
           </div>
         )}
 
+        {workspaceMode === 'career' ? (
+          <div className="mx-auto max-w-4xl space-y-4">
+            <div
+              role="tablist"
+              aria-label="Career suite tools"
+              className="inline-flex flex-wrap gap-1 rounded-lg border border-[#E5E0D8] bg-white p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={careerTab === 'cover'}
+                onClick={() => setCareerTab('cover')}
+                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                  careerTab === 'cover' ? 'bg-[#9F1239] text-white' : 'text-[#52525B] hover:text-[#18181B]'
+                }`}
+              >
+                <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                Cover Letter
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={careerTab === 'interview'}
+                onClick={() => setCareerTab('interview')}
+                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                  careerTab === 'interview' ? 'bg-[#9F1239] text-white' : 'text-[#52525B] hover:text-[#18181B]'
+                }`}
+              >
+                <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                Interview Prep
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={careerTab === 'linkedin'}
+                onClick={() => setCareerTab('linkedin')}
+                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                  careerTab === 'linkedin' ? 'bg-[#9F1239] text-white' : 'text-[#52525B] hover:text-[#18181B]'
+                }`}
+              >
+                <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                LinkedIn Optimizer
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={careerTab === 'jobs'}
+                onClick={() => setCareerTab('jobs')}
+                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                  careerTab === 'jobs' ? 'bg-[#9F1239] text-white' : 'text-[#52525B] hover:text-[#18181B]'
+                }`}
+              >
+                <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
+                Job Tracker ({jobs.length})
+              </button>
+            </div>
+
+            {careerTab === 'cover' && (
+              <CoverLetterPanel
+                hasResume={Boolean(activeResume)}
+                coverLetter={coverLetter}
+                isGenerating={isGeneratingCover}
+                onGenerate={handleGenerateCoverLetter}
+              />
+            )}
+            {careerTab === 'interview' && (
+              <InterviewPrepPanel
+                hasResume={Boolean(activeResume)}
+                prep={interviewPrep}
+                isGenerating={isGeneratingPrep}
+                onGenerate={handleGenerateInterviewPrep}
+              />
+            )}
+            {careerTab === 'linkedin' && (
+              <LinkedInPanel
+                hasResume={Boolean(activeResume)}
+                data={linkedinData}
+                isGenerating={isOptimizingLinkedin}
+                onGenerate={handleOptimizeLinkedin}
+              />
+            )}
+            {careerTab === 'jobs' && (
+              <JobTrackerPanel
+                jobs={jobs}
+                defaultRole={preferences.targetRole}
+                onAddJob={(job) => setJobs((prev) => [job, ...prev])}
+                onUpdateStatus={(id, status) =>
+                  setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, status } : j)))
+                }
+                onDeleteJob={(id) => setJobs((prev) => prev.filter((j) => j.id !== id))}
+              />
+            )}
+          </div>
+        ) : (
+        <>
         <div
           role="tablist"
           aria-label="Mobile workspace sections"
@@ -793,7 +931,7 @@ export function App() {
                   role="tab"
                   aria-selected={activeTab === 'parser'}
                   onClick={() => setActiveTab('parser')}
-                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition sm:min-h-[34px] ${
+                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition sm:min-h-[34px] ${
                     activeTab === 'parser'
                       ? 'bg-[#9F1239] text-white'
                       : 'text-[#52525B] hover:text-[#18181B]'
@@ -801,62 +939,6 @@ export function App() {
                 >
                   <FileSearch className="h-3.5 w-3.5" aria-hidden="true" />
                   ATS Parser
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === 'cover'}
-                  onClick={() => setActiveTab('cover')}
-                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition sm:min-h-[34px] ${
-                    activeTab === 'cover'
-                      ? 'bg-[#9F1239] text-white'
-                      : 'text-[#52525B] hover:text-[#18181B]'
-                  }`}
-                >
-                  <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                  Cover Letter
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === 'interview'}
-                  onClick={() => setActiveTab('interview')}
-                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition sm:min-h-[34px] ${
-                    activeTab === 'interview'
-                      ? 'bg-[#9F1239] text-white'
-                      : 'text-[#52525B] hover:text-[#18181B]'
-                  }`}
-                >
-                  <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                  Interview Prep
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === 'linkedin'}
-                  onClick={() => setActiveTab('linkedin')}
-                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition sm:min-h-[34px] ${
-                    activeTab === 'linkedin'
-                      ? 'bg-[#9F1239] text-white'
-                      : 'text-[#52525B] hover:text-[#18181B]'
-                  }`}
-                >
-                  <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  LinkedIn
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === 'jobs'}
-                  onClick={() => setActiveTab('jobs')}
-                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition sm:min-h-[34px] ${
-                    activeTab === 'jobs'
-                      ? 'bg-[#9F1239] text-white'
-                      : 'text-[#52525B] hover:text-[#18181B]'
-                  }`}
-                >
-                  <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
-                  Jobs ({jobs.length})
                 </button>
               </div>
 
@@ -887,50 +969,20 @@ export function App() {
                 resume={activeResume}
                 template={template}
                 density={density}
+                fontStyle={fontStyle}
                 onTemplateChange={setTemplate}
                 onDensityChange={setDensity}
+                onFontStyleChange={setFontStyle}
+                onUpdateResume={handleInlineUpdateResume}
                 onLoadSample={handleLoadSample}
               />
             )}
             {activeTab === 'diff' && <DiffView changes={changes} />}
             {activeTab === 'parser' && <AtsParserView resume={activeResume} />}
-            {activeTab === 'cover' && (
-              <CoverLetterPanel
-                hasResume={Boolean(activeResume)}
-                coverLetter={coverLetter}
-                isGenerating={isGeneratingCover}
-                onGenerate={handleGenerateCoverLetter}
-              />
-            )}
-            {activeTab === 'interview' && (
-              <InterviewPrepPanel
-                hasResume={Boolean(activeResume)}
-                prep={interviewPrep}
-                isGenerating={isGeneratingPrep}
-                onGenerate={handleGenerateInterviewPrep}
-              />
-            )}
-            {activeTab === 'linkedin' && (
-              <LinkedInPanel
-                hasResume={Boolean(activeResume)}
-                data={linkedinData}
-                isGenerating={isOptimizingLinkedin}
-                onGenerate={handleOptimizeLinkedin}
-              />
-            )}
-            {activeTab === 'jobs' && (
-              <JobTrackerPanel
-                jobs={jobs}
-                defaultRole={preferences.targetRole}
-                onAddJob={(job) => setJobs((prev) => [job, ...prev])}
-                onUpdateStatus={(id, status) =>
-                  setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, status } : j)))
-                }
-                onDeleteJob={(id) => setJobs((prev) => prev.filter((j) => j.id !== id))}
-              />
-            )}
           </div>
         </div>
+        </>
+        )}
       </main>
     </div>
   );
