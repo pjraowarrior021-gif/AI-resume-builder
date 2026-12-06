@@ -209,3 +209,11 @@ export interface BulletTarget {
   company: string;
   text: string;
 }
+
+export interface ExecutiveBriefResponse {
+  seniorityBand: string;
+  positioningStatement: string;
+  leverageAnchors: string[];
+  scopeFramingTips: string[];
+  recruiterScreenHook: string;
+}

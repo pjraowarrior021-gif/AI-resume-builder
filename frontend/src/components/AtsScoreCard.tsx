@@ -185,7 +185,16 @@ export function AtsScoreCard({
                 {item.label}
               </span>
             ))}
+            <span className="inline-flex items-center gap-1 rounded border border-[#E5E0D8] bg-[#FAF8F5] px-2 py-1 text-[11px] font-medium text-[#18181B]">
+              Readability: {audit.stats.readabilityVerdict} ({audit.stats.avgBulletWords} words/bullet)
+            </span>
           </div>
+
+          {audit.stats.buzzwordsFound.length > 0 && (
+            <p className="rounded border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-950">
+              Cliché buzzwords detected ({audit.stats.buzzwordsFound.join(', ')}). Replace with concrete outcomes.
+            </p>
+          )}
         </div>
       )}
 

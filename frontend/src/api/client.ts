@@ -5,6 +5,7 @@ import type {
   ChatEditResponse,
   ClarifyingAnswer,
   CoverLetterResponse,
+  ExecutiveBriefResponse,
   InterviewPrepResponse,
   LinkedInOptimizeResponse,
   ResumeData,
@@ -190,4 +191,16 @@ export async function rewriteSummary(params: {
     body: JSON.stringify(params),
   });
   return handleJsonResponse<SummaryRewriteResponse>(res);
+}
+
+export async function generateExecutiveBrief(params: {
+  resume: ResumeData;
+  jobDescription: string;
+}): Promise<ExecutiveBriefResponse> {
+  const res = await fetch('/api/executive-brief', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return handleJsonResponse<ExecutiveBriefResponse>(res);
 }

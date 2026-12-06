@@ -19,7 +19,10 @@ export interface ResumeAuditReport {
     weakPhrasesCount: number;
     summaryWordCount: number;
     totalWordCount: number;
+    avgBulletWords: number;
     estimatedPages: number;
+    buzzwordsFound: string[];
+    readabilityVerdict: string;
   };
   flaggedBullets: AuditBulletIssue[];
   checklist: { label: string; passed: boolean; detail: string }[];
@@ -35,6 +38,20 @@ const WEAK_PHRASES = [
   'tasked with',
   'participated in',
   'involved in',
+];
+
+const CLICHE_BUZZWORDS = [
+  'synergy',
+  'team player',
+  'hard worker',
+  'self-starter',
+  'detail-oriented',
+  'results-driven',
+  'go-getter',
+  'think outside the box',
+  'dynamic',
+  'passionate',
+  'proven track record',
 ];
 
 const METRIC_REGEX = /(\d+%|\$\d+|\d+\+|\d+x\b|\b\d{2,}\b|\b\d+\.\d+)/i;
@@ -194,6 +211,21 @@ export function auditResume(
     allSkillsCount * 2;
   const estimatedPages = Math.max(1, Math.ceil(totalWordCount / 460));
 
+  const avgBulletWords = totalBullets
+    ? Math.round(bullets.reduce((acc, b) => acc + countWords(b.text), 0) / totalBullets)
+    : 0;
+
+  const fullTextLower = `${resume.summary} ${bullets.map((b) => b.text).join(' ')}`.toLowerCase();
+  const buzzwordsFound = CLICHE_BUZZWORDS.filter((bw) => fullTextLower.includes(bw));
+  const readabilityVerdict =
+    avgBulletWords === 0
+      ? 'No bullets yet'
+      : avgBulletWords <= 24
+        ? 'Crisp executive scan'
+        : avgBulletWords <= 32
+          ? 'Balanced detail'
+          : 'Dense (trim bullets)';
+
   return {
     overallScore,
     pillars: {
@@ -209,7 +241,10 @@ export function auditResume(
       weakPhrasesCount,
       summaryWordCount,
       totalWordCount,
+      avgBulletWords,
       estimatedPages,
+      buzzwordsFound,
+      readabilityVerdict,
     },
     flaggedBullets,
     checklist,

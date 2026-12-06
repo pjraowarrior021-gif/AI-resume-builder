@@ -6,6 +6,7 @@ from app.schemas.resume import (
     ChatEditResponse,
     ClarifyingAnswer,
     CoverLetterResponse,
+    ExecutiveBriefResponse,
     GapAnalysisResult,
     InterviewPrepResponse,
     LinkedInOptimizeResponse,
@@ -335,6 +336,39 @@ async def run_rewrite_summary(
         system_prompt=SUMMARY_REWRITE_SYSTEM,
         user_prompt=prompt,
         response_model=SummaryRewriteResponse,
+        provider=provider,
+        model=model,
+    )
+
+
+EXECUTIVE_BRIEF_SYSTEM = (
+    "You are an Executive Career Strategist and Compensation Coach. Based ONLY on the candidate's verified resume "
+    "and optional target job description, produce an Executive Positioning Brief: "
+    "1. `seniorityBand`: Honest level assessment (e.g., 'Mid-Level IC', 'Senior Engineer', 'Staff / Principal', 'Director / VP'). "
+    "2. `positioningStatement`: 2-sentence executive value proposition for recruiter intros. "
+    "3. `leverageAnchors`: 3-4 concrete differentiators pulled directly from their resume (scale, systems, metrics). "
+    "4. `scopeFramingTips`: 3 actionable tips on how to frame their scope and compensation expectations without underselling. "
+    "5. `recruiterScreenHook`: A crisp 45-second spoken intro script for the first recruiter call. "
+    "STRICT TRUTH RULE: Never invent salary figures, years, or metrics not grounded in the resume."
+)
+
+
+async def run_executive_brief(
+    resume: ResumeData,
+    job_description: str,
+    llm_client: LLMClient,
+    provider: str | None = None,
+    model: str | None = None,
+) -> ExecutiveBriefResponse:
+    lean_resume, _ = _strip_image_data(resume)
+    prompt = (
+        f"CANDIDATE RESUME JSON:\n{lean_resume.model_dump_json()}\n\n"
+        f"TARGET JOB DESCRIPTION (optional):\n{job_description or 'None provided.'}"
+    )
+    return await llm_client.generate_structured(
+        system_prompt=EXECUTIVE_BRIEF_SYSTEM,
+        user_prompt=prompt,
+        response_model=ExecutiveBriefResponse,
         provider=provider,
         model=model,
     )

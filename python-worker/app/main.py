@@ -10,6 +10,8 @@ from app.schemas.resume import (
     ChatEditResponse,
     CoverLetterRequest,
     CoverLetterResponse,
+    ExecutiveBriefRequest,
+    ExecutiveBriefResponse,
     ExportRequest,
     InterviewPrepRequest,
     InterviewPrepResponse,
@@ -27,6 +29,7 @@ from app.services.pipeline import (
     run_analyze_pipeline,
     run_chat_edit,
     run_cover_letter,
+    run_executive_brief,
     run_interview_prep,
     run_linkedin_optimize,
     run_rewrite_bullet,
@@ -213,6 +216,22 @@ async def rewrite_summary(payload: SummaryRewriteRequest) -> SummaryRewriteRespo
             resume=payload.resume,
             job_description=payload.jobDescription,
             tone=payload.tone,
+            llm_client=get_llm_client(),
+            provider=payload.llmProvider,
+            model=payload.llmModel,
+        )
+    except LLMConfigurationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except LLMInvocationError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/api/executive-brief", response_model=ExecutiveBriefResponse)
+async def executive_brief(payload: ExecutiveBriefRequest) -> ExecutiveBriefResponse:
+    try:
+        return await run_executive_brief(
+            resume=payload.resume,
+            job_description=payload.jobDescription,
             llm_client=get_llm_client(),
             provider=payload.llmProvider,
             model=payload.llmModel,

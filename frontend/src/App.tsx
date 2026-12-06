@@ -1,4 +1,5 @@
 import {
+  Award,
   Bookmark,
   Briefcase,
   Download,
@@ -17,6 +18,7 @@ import {
   chatEditResume,
   downloadExportedResume,
   generateCoverLetter,
+  generateExecutiveBrief,
   generateInterviewPrep,
   optimizeLinkedIn,
   parseResumeFile,
@@ -28,6 +30,7 @@ import { AtsScoreCard } from './components/AtsScoreCard';
 import { ClarifyingQuestions } from './components/ClarifyingQuestions';
 import { CoverLetterPanel } from './components/CoverLetterPanel';
 import { DiffView } from './components/DiffView';
+import { ExecutiveBriefPanel } from './components/ExecutiveBriefPanel';
 import { InputPanel } from './components/InputPanel';
 import { InterviewPrepPanel } from './components/InterviewPrepPanel';
 import { JobTrackerPanel } from './components/JobTrackerPanel';
@@ -39,6 +42,7 @@ import type {
   ChatMessage,
   CoverLetterResponse,
   DiffEntry,
+  ExecutiveBriefResponse,
   GapAnalysisResult,
   InterviewPrepResponse,
   JobApplicationItem,
@@ -169,9 +173,11 @@ export function App() {
   const [density, setDensity] = useState<ResumeDensity>('balanced');
   const [fontStyle, setFontStyle] = useState<ResumeFontStyle>('editorial');
   const [workspaceMode, setWorkspaceMode] = useState<'studio' | 'career'>('studio');
-  const [careerTab, setCareerTab] = useState<'cover' | 'interview' | 'linkedin' | 'jobs'>('cover');
+  const [careerTab, setCareerTab] = useState<'cover' | 'interview' | 'linkedin' | 'executive' | 'jobs'>('cover');
   const [coverLetter, setCoverLetter] = useState<CoverLetterResponse | null>(null);
   const [isGeneratingCover, setIsGeneratingCover] = useState(false);
+  const [executiveBrief, setExecutiveBrief] = useState<ExecutiveBriefResponse | null>(null);
+  const [isGeneratingBrief, setIsGeneratingBrief] = useState(false);
   const [interviewPrep, setInterviewPrep] = useState<InterviewPrepResponse | null>(null);
   const [isGeneratingPrep, setIsGeneratingPrep] = useState(false);
   const [linkedinData, setLinkedinData] = useState<LinkedInOptimizeResponse | null>(null);
@@ -459,6 +465,24 @@ export function App() {
       setError(err instanceof Error ? err.message : 'Cover letter generation failed.');
     } finally {
       setIsGeneratingCover(false);
+    }
+  };
+
+  const handleGenerateExecutiveBrief = async () => {
+    if (!activeResume) return;
+    setError(null);
+    setIsGeneratingBrief(true);
+    try {
+      const res = await generateExecutiveBrief({
+        resume: activeResume,
+        jobDescription,
+      });
+      setExecutiveBrief(res);
+      setStatusNote('Executive positioning brief ready.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Executive brief generation failed.');
+    } finally {
+      setIsGeneratingBrief(false);
     }
   };
 
@@ -791,6 +815,18 @@ export function App() {
               <button
                 type="button"
                 role="tab"
+                aria-selected={careerTab === 'executive'}
+                onClick={() => setCareerTab('executive')}
+                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                  careerTab === 'executive' ? 'bg-[#9F1239] text-white' : 'text-[#52525B] hover:text-[#18181B]'
+                }`}
+              >
+                <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                Executive Brief
+              </button>
+              <button
+                type="button"
+                role="tab"
                 aria-selected={careerTab === 'jobs'}
                 onClick={() => setCareerTab('jobs')}
                 className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
@@ -824,6 +860,14 @@ export function App() {
                 data={linkedinData}
                 isGenerating={isOptimizingLinkedin}
                 onGenerate={handleOptimizeLinkedin}
+              />
+            )}
+            {careerTab === 'executive' && (
+              <ExecutiveBriefPanel
+                hasResume={Boolean(activeResume)}
+                brief={executiveBrief}
+                isGenerating={isGeneratingBrief}
+                onGenerate={handleGenerateExecutiveBrief}
               />
             )}
             {careerTab === 'jobs' && (

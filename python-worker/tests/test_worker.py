@@ -7,6 +7,7 @@ from app.schemas.resume import (
     BulletRewriteResponse,
     BulletVariation,
     ContactInfo,
+    ExecutiveBriefResponse,
     ExperienceItem,
     ResumeData,
     ResumeImage,
@@ -65,6 +66,14 @@ def test_rewrite_bullet_and_summary_mocked(monkeypatch) -> None:
                     ],
                     metricPrompt="What latency % reduction did you observe?",
                 )
+            if response_model is ExecutiveBriefResponse:
+                return ExecutiveBriefResponse(
+                    seniorityBand="Senior Engineer",
+                    positioningStatement="Senior systems engineer specializing in Rust and Python.",
+                    leverageAnchors=["Built hybrid Rust + Python system"],
+                    scopeFramingTips=["Lead with latency and throughput ownership"],
+                    recruiterScreenHook="I build high-throughput hybrid Rust and Python backends.",
+                )
             return SummaryRewriteResponse(
                 summary="Systems engineer building low-latency Rust and Python services.",
                 rationale="Concise impact framing.",
@@ -86,3 +95,10 @@ def test_rewrite_bullet_and_summary_mocked(monkeypatch) -> None:
     )
     assert res_s.status_code == 200
     assert "Systems engineer" in res_s.json()["summary"]
+
+    res_e = client.post(
+        "/api/executive-brief",
+        json={"resume": _sample_resume().model_dump(), "jobDescription": "Staff Rust Engineer"},
+    )
+    assert res_e.status_code == 200
+    assert res_e.json()["seniorityBand"] == "Senior Engineer"

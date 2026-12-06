@@ -1,6 +1,7 @@
-import { ArrowDown, ArrowUp, Check, Pencil, Sparkles, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Eye, Globe, Pencil, Sparkles, ZoomIn, ZoomOut } from 'lucide-react';
 import { useState } from 'react';
 import { rewriteBullet, rewriteSummary } from '../api/client';
+import { downloadWebFolioHtml } from '../utils/webFolioExport';
 import type {
   BulletRewriteResponse,
   ImagePlacement,
@@ -89,6 +90,7 @@ export function ResumePreview({
   const [sectionOrder, setSectionOrder] = useState<SectionKey[]>(DEFAULT_ORDER);
   const [zoom, setZoom] = useState<'fit' | 'full'>('full');
   const [inlineEdit, setInlineEdit] = useState(false);
+  const [recruiterScan, setRecruiterScan] = useState(false);
   const [summaryToneLoading, setSummaryToneLoading] = useState<SummaryTone | null>(null);
   const [activeBulletAi, setActiveBulletAi] = useState<string | null>(null);
   const [bulletAiLoading, setBulletAiLoading] = useState(false);
@@ -282,6 +284,34 @@ export function ResumePreview({
             </button>
           )}
 
+          {resume && (
+            <>
+              <button
+                type="button"
+                onClick={() => setRecruiterScan((v) => !v)}
+                aria-pressed={recruiterScan}
+                title="Simulate 6-second recruiter eye-scan above the fold"
+                className={`inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  recruiterScan
+                    ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
+                    : 'border-[#E5E0D8] bg-white text-[#18181B] hover:bg-[#FAF8F5]'
+                }`}
+              >
+                <Eye className="h-3 w-3" aria-hidden="true" />
+                6s Scan
+              </button>
+              <button
+                type="button"
+                onClick={() => downloadWebFolioHtml(resume, template, fontStyle)}
+                title="Download self-contained luxury HTML resume folio"
+                className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md border border-[#E5E0D8] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#18181B] transition hover:bg-[#FAF8F5]"
+              >
+                <Globe className="h-3 w-3" aria-hidden="true" />
+                Web Folio
+              </button>
+            </>
+          )}
+
           <button
             type="button"
             onClick={() => setZoom((z) => (z === 'full' ? 'fit' : 'full'))}
@@ -327,6 +357,11 @@ export function ResumePreview({
               : 'mx-auto transition-transform'
           }
         >
+          {recruiterScan && (
+            <div className="mx-auto mb-2.5 max-w-[760px] rounded-md border border-[#1E3A8A]/30 bg-[#EFF6FF] px-3 py-2 text-xs text-[#1E3A8A]">
+              <strong>6-Second Recruiter Scan:</strong> Highlighting above-the-fold priority zones (Header, Summary, Recent Role, Core Skills). Lower sections are dimmed.
+            </div>
+          )}
           <article
             aria-label="Formatted resume preview"
             className={`mx-auto min-h-[780px] max-w-[760px] rounded border border-[#DFDBD2] bg-white text-[#18181B] shadow-[0_14px_38px_-12px_rgba(24,24,27,0.16)] ${padClass} ${bodyFontClass}`}
@@ -537,7 +572,7 @@ export function ResumePreview({
               }
               if (key === 'projects' && resume.projects.length > 0) {
                 return (
-                  <section key={key} className={gapClass}>
+                  <section key={key} className={`${gapClass} ${recruiterScan ? 'opacity-30 transition-opacity' : ''}`}>
                     <SectionHeader title="Projects" />
                     <div className="mt-2 space-y-2.5">
                       {resume.projects.map((proj, idx) => (

@@ -239,3 +239,18 @@ class SummaryRewriteRequest(BaseModel):
 class SummaryRewriteResponse(BaseModel):
     summary: str
     rationale: str
+
+
+class ExecutiveBriefRequest(BaseModel):
+    resume: ResumeData
+    jobDescription: str = ""
+    llmProvider: str | None = None
+    llmModel: str | None = None
+
+
+class ExecutiveBriefResponse(BaseModel):
+    seniorityBand: str
+    positioningStatement: str
+    leverageAnchors: list[str]
+    scopeFramingTips: list[str]
+    recruiterScreenHook: str
