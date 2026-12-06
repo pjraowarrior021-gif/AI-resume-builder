@@ -1,4 +1,4 @@
-import { Bookmark, SlidersHorizontal } from 'lucide-react';
+import { Bookmark, Moon, SlidersHorizontal, Sun } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 interface StudioHeaderProps {
@@ -11,6 +11,8 @@ interface StudioHeaderProps {
   savedCount: number;
   showSaved: boolean;
   showSettings: boolean;
+  themeMode: 'light' | 'dark';
+  onToggleTheme: () => void;
   onSaveVersion: () => void;
   onToggleSaved: () => void;
   onLoadSample: () => void;
@@ -28,6 +30,8 @@ export function StudioHeader({
   savedCount,
   showSaved,
   showSettings,
+  themeMode,
+  onToggleTheme,
   onSaveVersion,
   onToggleSaved,
   onLoadSample,
@@ -151,6 +155,18 @@ export function StudioHeader({
           >
             <SlidersHorizontal className="h-3.5 w-3.5 text-[#52525B]" aria-hidden="true" />
             Model Settings
+          </button>
+          <button
+            type="button"
+            aria-label={themeMode === 'dark' ? 'Switch to light studio theme' : 'Switch to dark studio theme'}
+            onClick={onToggleTheme}
+            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-md border border-[#D6D0C4] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] sm:min-h-[36px]"
+          >
+            {themeMode === 'dark' ? (
+              <Sun className="h-4 w-4 text-amber-600" aria-hidden="true" />
+            ) : (
+              <Moon className="h-4 w-4 text-[#52525B]" aria-hidden="true" />
+            )}
           </button>
         </div>
       </div>

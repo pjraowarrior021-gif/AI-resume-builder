@@ -1,6 +1,7 @@
 import {
   Award,
   Briefcase,
+  Code2,
   Download,
   FileDiff,
   FileSearch,
@@ -8,8 +9,9 @@ import {
   HelpCircle,
   Mail,
   Share2,
+  Upload,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AgentChatColumn } from './components/AgentChatColumn';
 import { AtsParserView } from './components/AtsParserView';
 import { AtsScoreCard } from './components/AtsScoreCard';
@@ -25,6 +27,7 @@ import { ModelSettingsDrawer } from './components/ModelSettingsDrawer';
 import { ResumePreview } from './components/ResumePreview';
 import { SavedVersionsDrawer } from './components/SavedVersionsDrawer';
 import { StudioHeader } from './components/StudioHeader';
+import { YamlEditorView } from './components/YamlEditorView';
 import { useCareerSuite, type CareerTab } from './hooks/useCareerSuite';
 import { useResumeWorkspace } from './hooks/useResumeWorkspace';
 
@@ -40,6 +43,8 @@ export function App() {
   const [workspaceMode, setWorkspaceMode] = useState<'studio' | 'career'>('studio');
   const [showSaved, setShowSaved] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [themeMode, setThemeMode] = useState<'light' | 'dark'>('light');
+  const importInputRef = useRef<HTMLInputElement | null>(null);
 
   const ws = useResumeWorkspace();
   const career = useCareerSuite({
@@ -54,7 +59,11 @@ export function App() {
   });
 
   return (
-    <div className="min-h-screen bg-[#F3F0EA] text-[#18181B]">
+    <div
+      className={`min-h-screen transition-colors ${
+        themeMode === 'dark' ? 'bg-[#09090B] text-[#18181B]' : 'bg-[#F3F0EA] text-[#18181B]'
+      }`}
+    >
       <StudioHeader
         workspaceMode={workspaceMode}
         onWorkspaceModeChange={setWorkspaceMode}
@@ -65,6 +74,8 @@ export function App() {
         savedCount={ws.savedVersions.length}
         showSaved={showSaved}
         showSettings={showSettings}
+        themeMode={themeMode}
+        onToggleTheme={() => setThemeMode((m) => (m === 'light' ? 'dark' : 'light'))}
         onSaveVersion={ws.handleSaveVersion}
         onToggleSaved={() => setShowSaved((prev) => !prev)}
         onLoadSample={ws.handleLoadSample}
@@ -167,10 +178,15 @@ export function App() {
             {career.careerTab === 'jobs' && (
               <JobTrackerPanel
                 jobs={career.jobs}
+                savedVersions={ws.savedVersions}
                 defaultRole={ws.preferences.targetRole}
                 onAddJob={career.handleAddJob}
                 onUpdateStatus={career.handleUpdateJobStatus}
                 onDeleteJob={career.handleDeleteJob}
+                onLoadSnapshot={(ver) => {
+                  ws.handleLoadVersion(ver);
+                  setWorkspaceMode('studio');
+                }}
               />
             )}
           </div>
@@ -294,6 +310,20 @@ export function App() {
                     <button
                       type="button"
                       role="tab"
+                      aria-selected={ws.activeTab === 'yaml'}
+                      onClick={() => ws.setActiveTab('yaml')}
+                      className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] sm:min-h-[34px] ${
+                        ws.activeTab === 'yaml'
+                          ? 'bg-[#9F1239] text-white'
+                          : 'text-[#52525B] hover:text-[#18181B]'
+                      }`}
+                    >
+                      <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      YAML
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
                       aria-selected={ws.activeTab === 'diff'}
                       onClick={() => ws.setActiveTab('diff')}
                       className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] sm:min-h-[34px] ${
@@ -340,6 +370,36 @@ export function App() {
                       <Download className="h-3.5 w-3.5 text-[#18181B]" aria-hidden="true" />
                       {ws.isExporting === 'docx' ? 'Exporting...' : 'DOCX'}
                     </button>
+                    {(['json', 'yaml', 'md'] as const).map((fmt) => (
+                      <button
+                        key={fmt}
+                        type="button"
+                        disabled={!ws.activeResume}
+                        onClick={() => ws.handleExportStructured(fmt)}
+                        className="inline-flex min-h-[44px] cursor-pointer items-center rounded-md border border-[#D6D0C4] bg-white px-2 py-1.5 text-[11px] font-semibold uppercase text-[#18181B] transition hover:bg-[#FAF8F5] disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-[36px]"
+                      >
+                        .{fmt}
+                      </button>
+                    ))}
+                    <input
+                      ref={importInputRef}
+                      type="file"
+                      accept=".json,.yaml,.yml"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void ws.handleImportStructured(file);
+                        e.target.value = '';
+                      }}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => importInputRef.current?.click()}
+                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-md border border-[#D6D0C4] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] sm:min-h-[36px]"
+                    >
+                      <Upload className="h-3 w-3" aria-hidden="true" />
+                      Import
+                    </button>
                   </div>
                 </div>
 
@@ -357,8 +417,21 @@ export function App() {
                     onLoadSample={ws.handleLoadSample}
                   />
                 )}
+                {ws.activeTab === 'yaml' && (
+                  <YamlEditorView
+                    resume={ws.activeResume}
+                    onUpdateResume={ws.handleInlineUpdateResume}
+                  />
+                )}
                 {ws.activeTab === 'diff' && <DiffView changes={ws.changes} />}
-                {ws.activeTab === 'parser' && <AtsParserView resume={ws.activeResume} />}
+                {ws.activeTab === 'parser' && (
+                  <AtsParserView
+                    resume={ws.activeResume}
+                    template={ws.template}
+                    density={ws.density}
+                    fontStyle={ws.fontStyle}
+                  />
+                )}
               </div>
             </div>
           </>

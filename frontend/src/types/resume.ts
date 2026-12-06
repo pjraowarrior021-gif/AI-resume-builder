@@ -180,6 +180,8 @@ export interface JobApplicationItem {
   status: JobApplicationStatus;
   notes: string;
   updatedAt: string;
+  snapshotId?: string;
+  salary?: string;
 }
 
 export type BulletFocus = 'balanced' | 'metrics' | 'leadership' | 'concise';

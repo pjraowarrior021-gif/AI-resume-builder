@@ -28,6 +28,12 @@ import type {
   TailoringPreferences,
 } from '../types/resume';
 import { useLocalStorageState } from './useLocalStorageState';
+import {
+  resumeToJsonResume,
+  resumeToMarkdown,
+  resumeToYaml,
+  yamlToResume,
+} from '../utils/yamlCodec';
 
 export function useResumeWorkspace() {
   const [resumeText, setResumeText] = useState('');
@@ -57,7 +63,7 @@ export function useResumeWorkspace() {
   const [atsReport, setAtsReport] = useState<ATSReport | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
 
-  const [activeTab, setActiveTab] = useState<'preview' | 'diff' | 'parser'>('preview');
+  const [activeTab, setActiveTab] = useState<'preview' | 'yaml' | 'diff' | 'parser'>('preview');
   const [mobilePane, setMobilePane] = useState<'source' | 'editor' | 'preview'>('source');
   const [template, setTemplate] = useState<ResumeTemplate>('executive');
   const [density, setDensity] = useState<ResumeDensity>('balanced');
@@ -331,6 +337,57 @@ export function useResumeWorkspace() {
     }
   };
 
+  const handleExportStructured = (format: 'json' | 'yaml' | 'md') => {
+    if (!activeResume) return;
+    const content =
+      format === 'json'
+        ? resumeToJsonResume(activeResume)
+        : format === 'yaml'
+          ? resumeToYaml(activeResume)
+          : resumeToMarkdown(activeResume);
+    const mime =
+      format === 'json'
+        ? 'application/json'
+        : format === 'yaml'
+          ? 'text/yaml'
+          : 'text/markdown';
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safeName = (activeResume.contact.name || 'resume').replace(/[^a-zA-Z0-9]+/g, '_');
+    a.href = url;
+    a.download = `${safeName}.${format}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setStatusNote(`Exported ${format.toUpperCase()} resume.`);
+  };
+
+  const handleImportStructured = async (file: File) => {
+    setError(null);
+    try {
+      const text = await file.text();
+      const base = activeResume ?? SAMPLE_PARSED_RESUME;
+      let next: ResumeData;
+      if (file.name.endsWith('.yaml') || file.name.endsWith('.yml')) {
+        next = yamlToResume(text, base);
+      } else {
+        const parsed = JSON.parse(text) as Partial<ResumeData>;
+        if (!parsed.contact || typeof parsed.contact.name !== 'string') {
+          throw new Error('JSON must be a FolioPress ResumeData object with contact.name.');
+        }
+        next = { ...base, ...parsed };
+      }
+      handleInlineUpdateResume(next);
+      setActiveTab('preview');
+      setMobilePane('preview');
+      setStatusNote(`Imported ${file.name}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to import structured file.');
+    }
+  };
+
   return {
     resumeText,
     setResumeText,
@@ -390,5 +447,7 @@ export function useResumeWorkspace() {
     handleLoadVersion,
     handleDeleteVersion,
     handleExport,
+    handleExportStructured,
+    handleImportStructured,
   };
 }

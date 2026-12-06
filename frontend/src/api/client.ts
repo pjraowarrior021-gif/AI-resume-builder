@@ -165,6 +165,24 @@ export async function downloadExportedResume(
   URL.revokeObjectURL(url);
 }
 
+export async function fetchExportedPdfBytes(
+  resume: ResumeData,
+  template: ResumeTemplate = 'executive',
+  density: ResumeDensity = 'balanced',
+  fontStyle: ResumeFontStyle = 'editorial',
+): Promise<Uint8Array> {
+  const res = await fetch('/api/export/pdf', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ resume, template, density, fontStyle }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to compile PDF for X-Ray (${res.status})`);
+  }
+  const buf = await res.arrayBuffer();
+  return new Uint8Array(buf);
+}
+
 export async function rewriteBullet(params: {
   bullet: string;
   role: string;
