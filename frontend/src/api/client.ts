@@ -1,5 +1,7 @@
 import type {
   AnalyzeResponse,
+  BulletFocus,
+  BulletRewriteResponse,
   ChatEditResponse,
   ClarifyingAnswer,
   CoverLetterResponse,
@@ -10,6 +12,8 @@ import type {
   ResumeFontStyle,
   ResumeImage,
   ResumeTemplate,
+  SummaryRewriteResponse,
+  SummaryTone,
   TailoredResumeResult,
   TailoringPreferences,
 } from '../types/resume';
@@ -148,10 +152,42 @@ export async function downloadExportedResume(
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
+  const safeName = (resume.contact.name || 'tailored')
+    .trim()
+    .replace(/[^a-zA-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
   anchor.href = url;
-  anchor.download = `tailored-resume.${format}`;
+  anchor.download = `${safeName || 'tailored'}_Resume.${format}`;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(url);
+}
+
+export async function rewriteBullet(params: {
+  bullet: string;
+  role: string;
+  company: string;
+  jobDescription: string;
+  focus?: BulletFocus;
+}): Promise<BulletRewriteResponse> {
+  const res = await fetch('/api/rewrite-bullet', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return handleJsonResponse<BulletRewriteResponse>(res);
+}
+
+export async function rewriteSummary(params: {
+  resume: ResumeData;
+  jobDescription: string;
+  tone: SummaryTone;
+}): Promise<SummaryRewriteResponse> {
+  const res = await fetch('/api/rewrite-summary', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return handleJsonResponse<SummaryRewriteResponse>(res);
 }

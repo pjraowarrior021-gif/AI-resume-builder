@@ -181,3 +181,31 @@ export interface JobApplicationItem {
   notes: string;
   updatedAt: string;
 }
+
+export type BulletFocus = 'balanced' | 'metrics' | 'leadership' | 'concise';
+export type SummaryTone = 'impact' | 'executive' | 'technical';
+
+export interface BulletVariation {
+  label: string;
+  rewritten: string;
+  rationale: string;
+}
+
+export interface BulletRewriteResponse {
+  variations: BulletVariation[];
+  metricPrompt: string;
+}
+
+export interface SummaryRewriteResponse {
+  summary: string;
+  rationale: string;
+}
+
+export interface BulletTarget {
+  section: 'experience' | 'projects';
+  itemIndex: number;
+  bulletIndex: number;
+  role: string;
+  company: string;
+  text: string;
+}

@@ -205,3 +205,37 @@ class LinkedInOptimizeResponse(BaseModel):
     aboutSection: str
     topSkills: list[str]
     experienceHighlights: list[str]
+
+
+class BulletRewriteRequest(BaseModel):
+    bullet: str
+    role: str = ""
+    company: str = ""
+    jobDescription: str = ""
+    focus: Literal["balanced", "metrics", "leadership", "concise"] = "balanced"
+    llmProvider: str | None = None
+    llmModel: str | None = None
+
+
+class BulletVariation(BaseModel):
+    label: str
+    rewritten: str
+    rationale: str
+
+
+class BulletRewriteResponse(BaseModel):
+    variations: list[BulletVariation]
+    metricPrompt: str = ""
+
+
+class SummaryRewriteRequest(BaseModel):
+    resume: ResumeData
+    jobDescription: str = ""
+    tone: Literal["impact", "executive", "technical"] = "impact"
+    llmProvider: str | None = None
+    llmModel: str | None = None
+
+
+class SummaryRewriteResponse(BaseModel):
+    summary: str
+    rationale: str

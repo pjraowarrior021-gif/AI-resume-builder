@@ -3,7 +3,15 @@ from io import BytesIO
 from PIL import Image
 from fastapi.testclient import TestClient
 from app.main import app
-from app.schemas.resume import ContactInfo, ExperienceItem, ResumeData, ResumeImage
+from app.schemas.resume import (
+    BulletRewriteResponse,
+    BulletVariation,
+    ContactInfo,
+    ExperienceItem,
+    ResumeData,
+    ResumeImage,
+    SummaryRewriteResponse,
+)
 from app.services.exporter import export_docx, export_pdf
 from app.services.parser import extract_text_from_file
 
@@ -41,3 +49,40 @@ def test_worker_health_and_exports() -> None:
 
     docx_bytes = export_docx(resume)
     assert "Jordan Lee" in extract_text_from_file("resume.docx", docx_bytes)
+
+
+def test_rewrite_bullet_and_summary_mocked(monkeypatch) -> None:
+    class FakeLLMClient:
+        async def generate_structured(self, *, response_model, **_kwargs):
+            if response_model is BulletRewriteResponse:
+                return BulletRewriteResponse(
+                    variations=[
+                        BulletVariation(
+                            label="Impact & Metrics",
+                            rewritten="Architected hybrid Rust + Python gateway reducing tail latency.",
+                            rationale="Leads with strong verb and clear scope.",
+                        )
+                    ],
+                    metricPrompt="What latency % reduction did you observe?",
+                )
+            return SummaryRewriteResponse(
+                summary="Systems engineer building low-latency Rust and Python services.",
+                rationale="Concise impact framing.",
+            )
+
+    monkeypatch.setattr("app.main.get_llm_client", lambda: FakeLLMClient())
+    client = TestClient(app)
+
+    res_b = client.post(
+        "/api/rewrite-bullet",
+        json={"bullet": "Worked on Rust + Python system", "role": "Engineer", "company": "Northstar"},
+    )
+    assert res_b.status_code == 200
+    assert res_b.json()["variations"][0]["label"] == "Impact & Metrics"
+
+    res_s = client.post(
+        "/api/rewrite-summary",
+        json={"resume": _sample_resume().model_dump(), "tone": "impact"},
+    )
+    assert res_s.status_code == 200
+    assert "Systems engineer" in res_s.json()["summary"]

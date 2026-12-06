@@ -35,6 +35,7 @@ import { LinkedInPanel } from './components/LinkedInPanel';
 import { ResumePreview } from './components/ResumePreview';
 import type {
   ATSReport,
+  BulletTarget,
   ChatMessage,
   CoverLetterResponse,
   DiffEntry,
@@ -405,6 +406,39 @@ export function App() {
     } else {
       setParsedResume(next);
     }
+  };
+
+  const handleApplyBulletRewrite = (target: BulletTarget, newBullet: string) => {
+    if (!activeResume) return;
+    if (target.section === 'experience') {
+      const nextExp = activeResume.experience.map((exp, idx) =>
+        idx === target.itemIndex
+          ? {
+              ...exp,
+              bullets: exp.bullets.map((b, bIdx) => (bIdx === target.bulletIndex ? newBullet : b)),
+            }
+          : exp,
+      );
+      handleInlineUpdateResume({ ...activeResume, experience: nextExp });
+    } else {
+      const nextProj = activeResume.projects.map((proj, idx) =>
+        idx === target.itemIndex
+          ? {
+              ...proj,
+              bullets: proj.bullets.map((b, bIdx) => (bIdx === target.bulletIndex ? newBullet : b)),
+            }
+          : proj,
+      );
+      handleInlineUpdateResume({ ...activeResume, projects: nextProj });
+    }
+    setStatusNote(`Updated bullet in ${target.role || 'resume'}.`);
+  };
+
+  const handleWeaveKeyword = (keyword: string) => {
+    if (!activeResume) return;
+    void handleChatEdit(
+      `Naturally weave the keyword "${keyword}" into my skills or a relevant experience bullet where truthful.`,
+    );
   };
 
   const handleGenerateCoverLetter = async () => {
@@ -890,7 +924,14 @@ export function App() {
               mobilePane === 'preview' ? 'block' : 'hidden md:block'
             }`}
           >
-            <AtsScoreCard gapAnalysis={gapAnalysis} atsReport={atsReport} />
+            <AtsScoreCard
+              resume={activeResume}
+              jobDescription={jobDescription}
+              gapAnalysis={gapAnalysis}
+              atsReport={atsReport}
+              onApplyBulletRewrite={handleApplyBulletRewrite}
+              onWeaveKeyword={handleWeaveKeyword}
+            />
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div
@@ -967,6 +1008,7 @@ export function App() {
             {activeTab === 'preview' && (
               <ResumePreview
                 resume={activeResume}
+                jobDescription={jobDescription}
                 template={template}
                 density={density}
                 fontStyle={fontStyle}

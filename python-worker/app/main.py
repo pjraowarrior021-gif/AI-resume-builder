@@ -4,6 +4,8 @@ from app.config import get_settings
 from app.schemas.resume import (
     AnalyzeRequest,
     AnalyzeResponse,
+    BulletRewriteRequest,
+    BulletRewriteResponse,
     ChatEditRequest,
     ChatEditResponse,
     CoverLetterRequest,
@@ -13,6 +15,8 @@ from app.schemas.resume import (
     InterviewPrepResponse,
     LinkedInOptimizeRequest,
     LinkedInOptimizeResponse,
+    SummaryRewriteRequest,
+    SummaryRewriteResponse,
     TailoredResumeResult,
     TailorRequest,
 )
@@ -25,6 +29,8 @@ from app.services.pipeline import (
     run_cover_letter,
     run_interview_prep,
     run_linkedin_optimize,
+    run_rewrite_bullet,
+    run_rewrite_summary,
     run_tailor_pipeline,
 )
 
@@ -169,6 +175,44 @@ async def linkedin_optimize(payload: LinkedInOptimizeRequest) -> LinkedInOptimiz
             resume=payload.resume,
             job_description=payload.jobDescription,
             preferences=payload.preferences,
+            llm_client=get_llm_client(),
+            provider=payload.llmProvider,
+            model=payload.llmModel,
+        )
+    except LLMConfigurationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except LLMInvocationError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/api/rewrite-bullet", response_model=BulletRewriteResponse)
+async def rewrite_bullet(payload: BulletRewriteRequest) -> BulletRewriteResponse:
+    if not payload.bullet.strip():
+        raise HTTPException(status_code=400, detail="bullet must not be empty.")
+    try:
+        return await run_rewrite_bullet(
+            bullet=payload.bullet,
+            role=payload.role,
+            company=payload.company,
+            job_description=payload.jobDescription,
+            focus=payload.focus,
+            llm_client=get_llm_client(),
+            provider=payload.llmProvider,
+            model=payload.llmModel,
+        )
+    except LLMConfigurationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except LLMInvocationError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/api/rewrite-summary", response_model=SummaryRewriteResponse)
+async def rewrite_summary(payload: SummaryRewriteRequest) -> SummaryRewriteResponse:
+    try:
+        return await run_rewrite_summary(
+            resume=payload.resume,
+            job_description=payload.jobDescription,
+            tone=payload.tone,
             llm_client=get_llm_client(),
             provider=payload.llmProvider,
             model=payload.llmModel,

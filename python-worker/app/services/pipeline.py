@@ -1,6 +1,8 @@
 import json
 from app.schemas.resume import (
     AnalyzeResponse,
+    BulletRewriteResponse,
+    ChatEditRequest,
     ChatEditResponse,
     ClarifyingAnswer,
     CoverLetterResponse,
@@ -9,6 +11,7 @@ from app.schemas.resume import (
     LinkedInOptimizeResponse,
     ResumeData,
     ResumeImage,
+    SummaryRewriteResponse,
     TailoredResumeResult,
     TailoringPreferences,
 )
@@ -265,6 +268,73 @@ async def run_linkedin_optimize(
         system_prompt=LINKEDIN_SYSTEM,
         user_prompt=prompt,
         response_model=LinkedInOptimizeResponse,
+        provider=provider,
+        model=model,
+    )
+
+
+BULLET_REWRITE_SYSTEM = (
+    "You are an expert ATS Resume Bullet Rewriter trained in the Google XYZ and STAR impact frameworks. "
+    "Given a single resume bullet, role/company context, and optional target job description, produce exactly 3 distinct, "
+    "high-impact variations: (1) 'Impact & Metrics', (2) 'Leadership & Ownership', and (3) 'Concise ATS'. "
+    "Use strong active verbs at the start, eliminate weak duty phrasing ('responsible for', 'helped with'), and weave in relevant "
+    "keywords if truthful. STRICT TRUTH RULE: Never invent specific numbers, percentages, or tools not implied by the original bullet. "
+    "If the original bullet lacks metrics, preserve truthfulness and set `metricPrompt` to a short 1-sentence question asking the user "
+    "what real metric they could add (e.g., latency reduction %, user count, or team size)."
+)
+
+
+async def run_rewrite_bullet(
+    bullet: str,
+    role: str,
+    company: str,
+    job_description: str,
+    focus: str,
+    llm_client: LLMClient,
+    provider: str | None = None,
+    model: str | None = None,
+) -> BulletRewriteResponse:
+    prompt = (
+        f"ORIGINAL BULLET: {bullet}\n"
+        f"ROLE: {role or 'Not specified'}\n"
+        f"COMPANY: {company or 'Not specified'}\n"
+        f"PREFERRED FOCUS: {focus}\n"
+        f"TARGET JOB DESCRIPTION (optional):\n{job_description or 'None provided.'}"
+    )
+    return await llm_client.generate_structured(
+        system_prompt=BULLET_REWRITE_SYSTEM,
+        user_prompt=prompt,
+        response_model=BulletRewriteResponse,
+        provider=provider,
+        model=model,
+    )
+
+
+SUMMARY_REWRITE_SYSTEM = (
+    "You are an Executive Resume Strategist. Rewrite the candidate's professional summary (2-3 crisp sentences, 35-60 words) "
+    "in the requested tone ('impact', 'executive', or 'technical'), tailored to the optional job description. "
+    "Use ONLY verified facts from the candidate's resume. Never invent years of experience, companies, or metrics."
+)
+
+
+async def run_rewrite_summary(
+    resume: ResumeData,
+    job_description: str,
+    tone: str,
+    llm_client: LLMClient,
+    provider: str | None = None,
+    model: str | None = None,
+) -> SummaryRewriteResponse:
+    lean_resume, _ = _strip_image_data(resume)
+    prompt = (
+        f"REQUESTED TONE: {tone}\n"
+        f"CANDIDATE RESUME JSON:\n{lean_resume.model_dump_json()}\n\n"
+        f"TARGET JOB DESCRIPTION (optional):\n{job_description or 'None provided.'}"
+    )
+    return await llm_client.generate_structured(
+        system_prompt=SUMMARY_REWRITE_SYSTEM,
+        user_prompt=prompt,
+        response_model=SummaryRewriteResponse,
         provider=provider,
         model=model,
     )

@@ -1,15 +1,19 @@
-import { ArrowDown, ArrowUp, Check, Pencil, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Pencil, Sparkles, ZoomIn, ZoomOut } from 'lucide-react';
 import { useState } from 'react';
+import { rewriteBullet, rewriteSummary } from '../api/client';
 import type {
+  BulletRewriteResponse,
   ImagePlacement,
   ResumeData,
   ResumeDensity,
   ResumeFontStyle,
   ResumeTemplate,
+  SummaryTone,
 } from '../types/resume';
 
 interface ResumePreviewProps {
   resume: ResumeData | null;
+  jobDescription?: string;
   template: ResumeTemplate;
   density: ResumeDensity;
   fontStyle: ResumeFontStyle;
@@ -72,6 +76,7 @@ function SectionImages({ resume, placement }: { resume: ResumeData; placement: I
 
 export function ResumePreview({
   resume,
+  jobDescription = '',
   template,
   density,
   fontStyle,
@@ -84,6 +89,49 @@ export function ResumePreview({
   const [sectionOrder, setSectionOrder] = useState<SectionKey[]>(DEFAULT_ORDER);
   const [zoom, setZoom] = useState<'fit' | 'full'>('full');
   const [inlineEdit, setInlineEdit] = useState(false);
+  const [summaryToneLoading, setSummaryToneLoading] = useState<SummaryTone | null>(null);
+  const [activeBulletAi, setActiveBulletAi] = useState<string | null>(null);
+  const [bulletAiLoading, setBulletAiLoading] = useState(false);
+  const [bulletAiData, setBulletAiData] = useState<BulletRewriteResponse | null>(null);
+
+  const handleRewriteSummaryTone = async (tone: SummaryTone) => {
+    if (!resume || !onUpdateResume) return;
+    setSummaryToneLoading(tone);
+    try {
+      const res = await rewriteSummary({ resume, jobDescription, tone });
+      onUpdateResume({ ...resume, summary: res.summary });
+    } finally {
+      setSummaryToneLoading(null);
+    }
+  };
+
+  const handleInlineBulletAi = async (
+    key: string,
+    bullet: string,
+    role: string,
+    company: string,
+  ) => {
+    if (activeBulletAi === key) {
+      setActiveBulletAi(null);
+      setBulletAiData(null);
+      return;
+    }
+    setActiveBulletAi(key);
+    setBulletAiData(null);
+    setBulletAiLoading(true);
+    try {
+      const res = await rewriteBullet({
+        bullet,
+        role,
+        company,
+        jobDescription,
+        focus: 'metrics',
+      });
+      setBulletAiData(res);
+    } finally {
+      setBulletAiLoading(false);
+    }
+  };
 
   const accentColor =
     TEMPLATE_SWATCHES.find((s) => s.id === template)?.color ?? '#1E3A8A';
@@ -367,13 +415,32 @@ export function ResumePreview({
                   <section key={key} className={gapClass}>
                     <SectionHeader title="Summary" />
                     {inlineEdit ? (
-                      <textarea
-                        rows={3}
-                        aria-label="Edit summary"
-                        value={resume.summary}
-                        onChange={(e) => updateSummary(e.target.value)}
-                        className="mt-1.5 w-full rounded border border-dashed border-[#9F1239]/60 bg-[#FAF8F5] p-2 text-xs leading-relaxed text-[#18181B] focus:outline-none"
-                      />
+                      <div className="mt-1.5 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[10px] font-semibold uppercase tracking-wide text-[#52525B]">
+                            AI Tone:
+                          </span>
+                          {(['impact', 'executive', 'technical'] as const).map((tone) => (
+                            <button
+                              key={tone}
+                              type="button"
+                              disabled={summaryToneLoading !== null}
+                              onClick={() => void handleRewriteSummaryTone(tone)}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#E5E0D8] bg-[#FAF8F5] px-2 py-0.5 text-[10px] font-semibold capitalize text-[#18181B] transition hover:border-[#9F1239] hover:text-[#9F1239] disabled:opacity-50"
+                            >
+                              <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                              {summaryToneLoading === tone ? 'Rewriting...' : tone}
+                            </button>
+                          ))}
+                        </div>
+                        <textarea
+                          rows={3}
+                          aria-label="Edit summary"
+                          value={resume.summary}
+                          onChange={(e) => updateSummary(e.target.value)}
+                          className="w-full rounded border border-dashed border-[#9F1239]/60 bg-[#FAF8F5] p-2 text-xs leading-relaxed text-[#18181B] focus:outline-none"
+                        />
+                      </div>
                     ) : (
                       <p className="mt-1.5 text-xs leading-relaxed text-[#18181B]">
                         {resume.summary}
@@ -400,21 +467,67 @@ export function ResumePreview({
                             </p>
                           </div>
                           <ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-relaxed text-[#18181B]">
-                            {exp.bullets.map((b, bIdx) => (
-                              <li key={bIdx}>
-                                {inlineEdit ? (
-                                  <input
-                                    type="text"
-                                    aria-label={`Edit experience bullet ${bIdx + 1}`}
-                                    value={b}
-                                    onChange={(e) => updateExpBullet(idx, bIdx, e.target.value)}
-                                    className="w-full rounded border border-dashed border-[#9F1239]/50 bg-[#FAF8F5] px-1.5 py-0.5 text-xs text-[#18181B] focus:outline-none"
-                                  />
-                                ) : (
-                                  b
-                                )}
-                              </li>
-                            ))}
+                            {exp.bullets.map((b, bIdx) => {
+                              const bKey = `exp-${idx}-${bIdx}`;
+                              const isPickerOpen = activeBulletAi === bKey;
+                              return (
+                                <li key={bIdx}>
+                                  {inlineEdit ? (
+                                    <div className="space-y-1">
+                                      <div className="flex items-center gap-1">
+                                        <input
+                                          type="text"
+                                          aria-label={`Edit experience bullet ${bIdx + 1}`}
+                                          value={b}
+                                          onChange={(e) => updateExpBullet(idx, bIdx, e.target.value)}
+                                          className="w-full rounded border border-dashed border-[#9F1239]/50 bg-[#FAF8F5] px-1.5 py-0.5 text-xs text-[#18181B] focus:outline-none"
+                                        />
+                                        <button
+                                          type="button"
+                                          title="Rewrite bullet with AI"
+                                          onClick={() =>
+                                            void handleInlineBulletAi(bKey, b, exp.role, exp.company)
+                                          }
+                                          className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded border border-[#E5E0D8] bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#9F1239] hover:bg-[#FAF8F5]"
+                                        >
+                                          <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                                          AI
+                                        </button>
+                                      </div>
+                                      {isPickerOpen && (
+                                        <div className="rounded border border-[#E5E0D8] bg-[#FAF8F5] p-2 text-[11px]">
+                                          {bulletAiLoading && (
+                                            <p className="text-[#52525B]">Generating variations...</p>
+                                          )}
+                                          {bulletAiData && (
+                                            <div className="space-y-1">
+                                              {bulletAiData.variations.map((v) => (
+                                                <button
+                                                  key={v.label}
+                                                  type="button"
+                                                  onClick={() => {
+                                                    updateExpBullet(idx, bIdx, v.rewritten);
+                                                    setActiveBulletAi(null);
+                                                  }}
+                                                  className="block w-full cursor-pointer rounded border border-[#E5E0D8] bg-white p-1.5 text-left hover:border-[#9F1239]"
+                                                >
+                                                  <span className="font-semibold text-[#9F1239]">
+                                                    {v.label}:{' '}
+                                                  </span>
+                                                  <span className="text-[#18181B]">{v.rewritten}</span>
+                                                </button>
+                                              ))}
+                                            </div>
+                                          )}
+                                        </div>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    b
+                                  )}
+                                </li>
+                              );
+                            })}
                           </ul>
                         </div>
                       ))}
