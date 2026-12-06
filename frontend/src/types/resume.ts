@@ -160,3 +160,22 @@ export interface SavedVersion {
   template: ResumeTemplate;
   jobDescription: string;
 }
+
+export interface LinkedInOptimizeResponse {
+  headlines: string[];
+  aboutSection: string;
+  topSkills: string[];
+  experienceHighlights: string[];
+}
+
+export type JobApplicationStatus = 'saved' | 'applied' | 'interviewing' | 'offer' | 'rejected';
+
+export interface JobApplicationItem {
+  id: string;
+  company: string;
+  role: string;
+  url: string;
+  status: JobApplicationStatus;
+  notes: string;
+  updatedAt: string;
+}

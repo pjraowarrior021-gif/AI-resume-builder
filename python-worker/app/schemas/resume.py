@@ -188,3 +188,18 @@ class InterviewPrepRequest(BaseModel):
 
 class InterviewPrepResponse(BaseModel):
     questions: list[InterviewQuestionItem]
+
+
+class LinkedInOptimizeRequest(BaseModel):
+    resume: ResumeData
+    jobDescription: str = ""
+    preferences: TailoringPreferences = Field(default_factory=TailoringPreferences)
+    llmProvider: str | None = None
+    llmModel: str | None = None
+
+
+class LinkedInOptimizeResponse(BaseModel):
+    headlines: list[str]
+    aboutSection: str
+    topSkills: list[str]
+    experienceHighlights: list[str]

@@ -4,6 +4,7 @@ import type {
   ClarifyingAnswer,
   CoverLetterResponse,
   InterviewPrepResponse,
+  LinkedInOptimizeResponse,
   ResumeData,
   ResumeImage,
   ResumeTemplate,
@@ -110,6 +111,21 @@ export async function generateInterviewPrep(params: {
     body: JSON.stringify(params),
   });
   return handleJsonResponse<InterviewPrepResponse>(res);
+}
+
+export async function optimizeLinkedIn(params: {
+  resume: ResumeData;
+  jobDescription: string;
+  preferences: TailoringPreferences;
+  llmProvider?: string;
+  llmModel?: string;
+}): Promise<LinkedInOptimizeResponse> {
+  const res = await fetch('/api/linkedin-optimize', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return handleJsonResponse<LinkedInOptimizeResponse>(res);
 }
 
 export async function downloadExportedResume(

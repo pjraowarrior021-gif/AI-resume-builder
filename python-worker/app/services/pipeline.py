@@ -6,6 +6,7 @@ from app.schemas.resume import (
     CoverLetterResponse,
     GapAnalysisResult,
     InterviewPrepResponse,
+    LinkedInOptimizeResponse,
     ResumeData,
     ResumeImage,
     TailoredResumeResult,
@@ -233,6 +234,37 @@ async def run_interview_prep(
         system_prompt=INTERVIEW_PREP_SYSTEM,
         user_prompt=prompt,
         response_model=InterviewPrepResponse,
+        provider=provider,
+        model=model,
+    )
+
+
+LINKEDIN_SYSTEM = (
+    "You are a LinkedIn profile strategist. Using ONLY facts from the candidate's resume, "
+    "generate: 3 punchy LinkedIn headlines (<220 chars each), a first-person About section (2-3 short paragraphs), "
+    "up to 10 high-signal topSkills, and 4 concise experienceHighlights suitable for LinkedIn. "
+    "Never invent roles, dates, or metrics."
+)
+
+
+async def run_linkedin_optimize(
+    resume: ResumeData,
+    job_description: str,
+    preferences: TailoringPreferences,
+    llm_client: LLMClient,
+    provider: str | None = None,
+    model: str | None = None,
+) -> LinkedInOptimizeResponse:
+    lean_resume, _ = _strip_image_data(resume)
+    prompt = (
+        f"CANDIDATE RESUME JSON:\n{lean_resume.model_dump_json()}\n\n"
+        f"TARGET JOB DESCRIPTION (optional):\n{job_description or 'None provided.'}\n\n"
+        f"PREFERENCES:\n{preferences.model_dump_json()}"
+    )
+    return await llm_client.generate_structured(
+        system_prompt=LINKEDIN_SYSTEM,
+        user_prompt=prompt,
+        response_model=LinkedInOptimizeResponse,
         provider=provider,
         model=model,
     )

@@ -11,6 +11,8 @@ from app.schemas.resume import (
     ExportRequest,
     InterviewPrepRequest,
     InterviewPrepResponse,
+    LinkedInOptimizeRequest,
+    LinkedInOptimizeResponse,
     TailoredResumeResult,
     TailorRequest,
 )
@@ -22,6 +24,7 @@ from app.services.pipeline import (
     run_chat_edit,
     run_cover_letter,
     run_interview_prep,
+    run_linkedin_optimize,
     run_tailor_pipeline,
 )
 
@@ -149,6 +152,23 @@ async def interview_prep(payload: InterviewPrepRequest) -> InterviewPrepResponse
             resume=payload.resume,
             job_description=payload.jobDescription,
             missing_keywords=payload.missingKeywords,
+            llm_client=get_llm_client(),
+            provider=payload.llmProvider,
+            model=payload.llmModel,
+        )
+    except LLMConfigurationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except LLMInvocationError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/api/linkedin-optimize", response_model=LinkedInOptimizeResponse)
+async def linkedin_optimize(payload: LinkedInOptimizeRequest) -> LinkedInOptimizeResponse:
+    try:
+        return await run_linkedin_optimize(
+            resume=payload.resume,
+            job_description=payload.jobDescription,
+            preferences=payload.preferences,
             llm_client=get_llm_client(),
             provider=payload.llmProvider,
             model=payload.llmModel,

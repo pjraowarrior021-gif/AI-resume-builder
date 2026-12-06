@@ -1,11 +1,13 @@
 import {
   Bookmark,
+  Briefcase,
   Download,
   FileDiff,
   FileSearch,
   FileText,
   HelpCircle,
   Mail,
+  Share2,
   SlidersHorizontal,
   Trash2,
 } from 'lucide-react';
@@ -16,6 +18,7 @@ import {
   downloadExportedResume,
   generateCoverLetter,
   generateInterviewPrep,
+  optimizeLinkedIn,
   parseResumeFile,
   tailorResume,
 } from './api/client';
@@ -27,6 +30,8 @@ import { CoverLetterPanel } from './components/CoverLetterPanel';
 import { DiffView } from './components/DiffView';
 import { InputPanel } from './components/InputPanel';
 import { InterviewPrepPanel } from './components/InterviewPrepPanel';
+import { JobTrackerPanel } from './components/JobTrackerPanel';
+import { LinkedInPanel } from './components/LinkedInPanel';
 import { ResumePreview } from './components/ResumePreview';
 import type {
   ATSReport,
@@ -35,6 +40,8 @@ import type {
   DiffEntry,
   GapAnalysisResult,
   InterviewPrepResponse,
+  JobApplicationItem,
+  LinkedInOptimizeResponse,
   ResumeData,
   ResumeImage,
   ResumeTemplate,
@@ -108,6 +115,16 @@ export function App() {
   const [isGeneratingCover, setIsGeneratingCover] = useState(false);
   const [interviewPrep, setInterviewPrep] = useState<InterviewPrepResponse | null>(null);
   const [isGeneratingPrep, setIsGeneratingPrep] = useState(false);
+  const [linkedinData, setLinkedinData] = useState<LinkedInOptimizeResponse | null>(null);
+  const [isOptimizingLinkedin, setIsOptimizingLinkedin] = useState(false);
+  const [jobs, setJobs] = useState<JobApplicationItem[]>(() => {
+    try {
+      const raw = localStorage.getItem('foliopress_jobs_v1');
+      return raw ? (JSON.parse(raw) as JobApplicationItem[]) : [];
+    } catch {
+      return [];
+    }
+  });
   const [savedVersions, setSavedVersions] = useState<SavedVersion[]>(() => {
     try {
       const raw = localStorage.getItem('foliopress_saved_versions_v1');
@@ -118,7 +135,7 @@ export function App() {
   });
   const [showSaved, setShowSaved] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    'preview' | 'diff' | 'parser' | 'cover' | 'interview'
+    'preview' | 'diff' | 'parser' | 'cover' | 'interview' | 'linkedin' | 'jobs'
   >('preview');
   const [mobilePane, setMobilePane] = useState<'source' | 'editor' | 'preview'>('source');
 
@@ -129,6 +146,14 @@ export function App() {
       // ignore quota errors
     }
   }, [savedVersions]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('foliopress_jobs_v1', JSON.stringify(jobs));
+    } catch {
+      // ignore quota errors
+    }
+  }, [jobs]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -354,6 +379,27 @@ export function App() {
       setError(err instanceof Error ? err.message : 'Interview prep failed.');
     } finally {
       setIsGeneratingPrep(false);
+    }
+  };
+
+  const handleOptimizeLinkedin = async () => {
+    if (!activeResume) return;
+    setError(null);
+    setIsOptimizingLinkedin(true);
+    try {
+      const res = await optimizeLinkedIn({
+        resume: activeResume,
+        jobDescription,
+        preferences,
+        llmProvider: llmProvider.trim() || undefined,
+        llmModel: llmModel.trim() || undefined,
+      });
+      setLinkedinData(res);
+      setStatusNote('LinkedIn profile copy generated.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'LinkedIn optimization failed.');
+    } finally {
+      setIsOptimizingLinkedin(false);
     }
   };
 
@@ -708,6 +754,34 @@ export function App() {
                   <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
                   Interview Prep
                 </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'linkedin'}
+                  onClick={() => setActiveTab('linkedin')}
+                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition sm:min-h-[34px] ${
+                    activeTab === 'linkedin'
+                      ? 'bg-[#9F1239] text-white'
+                      : 'text-[#52525B] hover:text-[#18181B]'
+                  }`}
+                >
+                  <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  LinkedIn
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'jobs'}
+                  onClick={() => setActiveTab('jobs')}
+                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition sm:min-h-[34px] ${
+                    activeTab === 'jobs'
+                      ? 'bg-[#9F1239] text-white'
+                      : 'text-[#52525B] hover:text-[#18181B]'
+                  }`}
+                >
+                  <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
+                  Jobs ({jobs.length})
+                </button>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -762,6 +836,25 @@ export function App() {
                 prep={interviewPrep}
                 isGenerating={isGeneratingPrep}
                 onGenerate={handleGenerateInterviewPrep}
+              />
+            )}
+            {activeTab === 'linkedin' && (
+              <LinkedInPanel
+                hasResume={Boolean(activeResume)}
+                data={linkedinData}
+                isGenerating={isOptimizingLinkedin}
+                onGenerate={handleOptimizeLinkedin}
+              />
+            )}
+            {activeTab === 'jobs' && (
+              <JobTrackerPanel
+                jobs={jobs}
+                defaultRole={preferences.targetRole}
+                onAddJob={(job) => setJobs((prev) => [job, ...prev])}
+                onUpdateStatus={(id, status) =>
+                  setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, status } : j)))
+                }
+                onDeleteJob={(id) => setJobs((prev) => prev.filter((j) => j.id !== id))}
               />
             )}
           </div>
