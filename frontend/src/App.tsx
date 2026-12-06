@@ -43,6 +43,7 @@ import type {
   JobApplicationItem,
   LinkedInOptimizeResponse,
   ResumeData,
+  ResumeDensity,
   ResumeImage,
   ResumeTemplate,
   SavedVersion,
@@ -76,6 +77,58 @@ const SAMPLE_ADDITIONS = `- Added Redis caching to FastAPI billing endpoints, cu
 
 const SAMPLE_JD = `Senior Backend Engineer (Python / FastAPI)
 We are looking for a Backend Engineer experienced with Python, FastAPI, PostgreSQL, Redis caching, Docker, and cloud deployments (AWS). Experience optimizing API latency and mentoring junior engineers is a plus.`;
+
+const SAMPLE_PARSED_RESUME: ResumeData = {
+  contact: {
+    name: 'Alex Rivera',
+    email: 'alex.rivera@example.com',
+    phone: '+1-555-0142',
+    location: 'Austin, TX',
+    links: ['github.com/arivera'],
+  },
+  summary:
+    'Software Engineer with 3+ years of experience building high-throughput Python, FastAPI, and React web applications.',
+  experience: [
+    {
+      id: 'exp-1',
+      company: 'Northstar Cloud',
+      role: 'Software Engineer',
+      startDate: '2023',
+      endDate: 'Present',
+      location: 'Remote',
+      bullets: [
+        'Built REST APIs in FastAPI for customer billing and onboarding.',
+        'Added Redis caching to FastAPI billing endpoints, cutting p95 latency from 420ms to 140ms.',
+      ],
+    },
+  ],
+  projects: [
+    {
+      id: 'proj-1',
+      name: 'TaskFlow',
+      techStack: ['Python', 'React', 'PostgreSQL'],
+      link: 'github.com/arivera/taskflow',
+      bullets: ['Built a Kanban task tracker with JWT authentication.'],
+    },
+  ],
+  skills: {
+    categories: [
+      { name: 'Languages', items: ['Python', 'TypeScript', 'SQL'] },
+      { name: 'Frameworks & Cloud', items: ['FastAPI', 'React', 'Redis', 'AWS'] },
+    ],
+  },
+  education: [
+    {
+      institution: 'UT Austin',
+      degree: 'B.S. Computer Science',
+      year: '2022',
+      details: '',
+    },
+  ],
+  certifications: ['AWS Certified Developer - Associate (2025)'],
+  achievements: [],
+  images: [],
+};
 
 export function App() {
   const [resumeText, setResumeText] = useState('');
@@ -111,6 +164,7 @@ export function App() {
   const [atsReport, setAtsReport] = useState<ATSReport | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [template, setTemplate] = useState<ResumeTemplate>('executive');
+  const [density, setDensity] = useState<ResumeDensity>('balanced');
   const [coverLetter, setCoverLetter] = useState<CoverLetterResponse | null>(null);
   const [isGeneratingCover, setIsGeneratingCover] = useState(false);
   const [interviewPrep, setInterviewPrep] = useState<InterviewPrepResponse | null>(null);
@@ -178,8 +232,11 @@ export function App() {
       pageLimit: 1,
       focusAreas: 'FastAPI, Redis, AWS',
     });
+    setParsedResume(SAMPLE_PARSED_RESUME);
+    setTailoredResume(null);
     setError(null);
-    setStatusNote('Sample resume and job description loaded.');
+    setActiveTab('preview');
+    setStatusNote('Sample resume and job description loaded onto the preview sheet.');
   };
 
   const handleFileUpload = async (file: File) => {
@@ -331,7 +388,7 @@ export function App() {
     setError(null);
     setIsExporting(format);
     try {
-      await downloadExportedResume(format, activeResume, template);
+      await downloadExportedResume(format, activeResume, template, density);
       setStatusNote(`Downloaded tailored-resume.${format}.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : `Failed to export ${format.toUpperCase()}.`);
@@ -432,7 +489,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#18181B]">
+    <div className="min-h-screen bg-[#F3F0EA] text-[#18181B]">
       <a
         href="#workspace"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-[#9F1239] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
@@ -440,20 +497,39 @@ export function App() {
         Skip to workspace
       </a>
 
-      <header className="sticky top-0 z-20 border-b border-[#E5E0D8] bg-white">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md border border-[#9F1239]/25 bg-[#9F1239] font-editorial text-lg font-bold text-white">
-              F
+      <header className="sticky top-0 z-20 border-b border-[#DFDBD2] bg-white">
+        <div className="mx-auto flex max-w-[1640px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-md border border-[#9F1239]/25 bg-[#9F1239] font-editorial text-lg font-bold text-white">
+                F
+              </div>
+              <div>
+                <h1 className="font-editorial text-lg font-bold tracking-tight text-[#18181B]">
+                  FolioPress
+                </h1>
+                <p className="text-[11px] text-[#52525B]">
+                  Resume Tailoring &amp; Print Studio
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="font-editorial text-lg font-bold tracking-tight text-[#18181B]">
-                FolioPress
-              </h1>
-              <p className="text-xs text-[#52525B]">
-                Resume Tailoring, Image Embedding &amp; Print Studio
-              </p>
-            </div>
+
+            <ol
+              aria-label="Workflow progress"
+              className="hidden items-center gap-2 border-l border-[#E5E0D8] pl-4 text-xs lg:flex"
+            >
+              <li className={`font-semibold ${resumeText.trim() ? 'text-[#047857]' : 'text-[#18181B]'}`}>
+                1. Source &amp; JD
+              </li>
+              <li aria-hidden="true" className="text-[#A1A1AA]">/</li>
+              <li className={`font-semibold ${tailoredResume ? 'text-[#047857]' : gapAnalysis ? 'text-[#9F1239]' : 'text-[#71717A]'}`}>
+                2. Tailor &amp; Coach
+              </li>
+              <li aria-hidden="true" className="text-[#A1A1AA]">/</li>
+              <li className={`font-semibold ${activeResume ? 'text-[#18181B]' : 'text-[#71717A]'}`}>
+                3. Print &amp; Apply
+              </li>
+            </ol>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -785,27 +861,14 @@ export function App() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <label htmlFor="template-select" className="sr-only">
-                  Resume Template
-                </label>
-                <select
-                  id="template-select"
-                  value={template}
-                  onChange={(e) => setTemplate(e.target.value as ResumeTemplate)}
-                  className="min-h-[44px] rounded-md border border-[#D6D0C4] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#18181B] focus:border-[#9F1239] focus:outline-none sm:min-h-[36px]"
-                >
-                  <option value="executive">Executive Navy</option>
-                  <option value="modern">Editorial Crimson</option>
-                  <option value="compact">Technical Compact</option>
-                </select>
                 <button
                   type="button"
                   onClick={() => handleExport('pdf')}
                   disabled={!activeResume || isExporting !== null}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D0C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-[36px]"
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md bg-[#18181B] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-[36px]"
                 >
-                  <Download className="h-3.5 w-3.5 text-[#9F1239]" aria-hidden="true" />
-                  {isExporting === 'pdf' ? 'Exporting...' : 'PDF'}
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  {isExporting === 'pdf' ? 'Exporting...' : 'Download PDF'}
                 </button>
                 <button
                   type="button"
@@ -819,7 +882,16 @@ export function App() {
               </div>
             </div>
 
-            {activeTab === 'preview' && <ResumePreview resume={activeResume} template={template} />}
+            {activeTab === 'preview' && (
+              <ResumePreview
+                resume={activeResume}
+                template={template}
+                density={density}
+                onTemplateChange={setTemplate}
+                onDensityChange={setDensity}
+                onLoadSample={handleLoadSample}
+              />
+            )}
             {activeTab === 'diff' && <DiffView changes={changes} />}
             {activeTab === 'parser' && <AtsParserView resume={activeResume} />}
             {activeTab === 'cover' && (

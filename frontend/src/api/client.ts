@@ -6,6 +6,7 @@ import type {
   InterviewPrepResponse,
   LinkedInOptimizeResponse,
   ResumeData,
+  ResumeDensity,
   ResumeImage,
   ResumeTemplate,
   TailoredResumeResult,
@@ -132,11 +133,12 @@ export async function downloadExportedResume(
   format: 'pdf' | 'docx',
   resume: ResumeData,
   template: ResumeTemplate = 'executive',
+  density: ResumeDensity = 'balanced',
 ): Promise<void> {
   const res = await fetch(`/api/export/${format}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ resume, template }),
+    body: JSON.stringify({ resume, template, density }),
   });
   if (!res.ok) {
     throw new Error(`Failed to export ${format.toUpperCase()} (${res.status})`);

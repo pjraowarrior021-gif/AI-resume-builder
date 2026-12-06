@@ -1,9 +1,41 @@
-import type { ImagePlacement, ResumeData, ResumeTemplate } from '../types/resume';
+import { ArrowDown, ArrowUp, ZoomIn, ZoomOut } from 'lucide-react';
+import { useState } from 'react';
+import type { ImagePlacement, ResumeData, ResumeDensity, ResumeTemplate } from '../types/resume';
 
 interface ResumePreviewProps {
   resume: ResumeData | null;
-  template?: ResumeTemplate;
+  template: ResumeTemplate;
+  density: ResumeDensity;
+  onTemplateChange: (next: ResumeTemplate) => void;
+  onDensityChange: (next: ResumeDensity) => void;
+  onLoadSample?: () => void;
 }
+
+const TEMPLATE_SWATCHES: { id: ResumeTemplate; label: string; color: string }[] = [
+  { id: 'executive', label: 'Executive Navy', color: '#1E3A8A' },
+  { id: 'modern', label: 'Editorial Crimson', color: '#9F1239' },
+  { id: 'emerald', label: 'Strategy Emerald', color: '#065F46' },
+  { id: 'compact', label: 'Nordic Slate', color: '#0F172A' },
+];
+
+type SectionKey =
+  | 'summary'
+  | 'experience'
+  | 'projects'
+  | 'skills'
+  | 'education'
+  | 'certifications'
+  | 'achievements';
+
+const DEFAULT_ORDER: SectionKey[] = [
+  'summary',
+  'experience',
+  'projects',
+  'skills',
+  'education',
+  'certifications',
+  'achievements',
+];
 
 function SectionImages({ resume, placement }: { resume: ResumeData; placement: ImagePlacement }) {
   const imgs = (resume.images ?? []).filter((i) => i.placement === placement && i.dataUrl);
@@ -29,227 +61,344 @@ function SectionImages({ resume, placement }: { resume: ResumeData; placement: I
   );
 }
 
-export function ResumePreview({ resume, template = 'executive' }: ResumePreviewProps) {
+export function ResumePreview({
+  resume,
+  template,
+  density,
+  onTemplateChange,
+  onDensityChange,
+  onLoadSample,
+}: ResumePreviewProps) {
+  const [sectionOrder, setSectionOrder] = useState<SectionKey[]>(DEFAULT_ORDER);
+  const [zoom, setZoom] = useState<'fit' | 'full'>('full');
+
   const accentColor =
-    template === 'executive'
-      ? '#1E3A8A'
-      : template === 'compact'
-        ? '#0F172A'
-        : '#9F1239';
-  const isCompact = template === 'compact';
-  if (!resume) {
-    return (
-      <div className="flex min-h-[460px] items-center justify-center rounded-lg border border-dashed border-[#D6D0C4] bg-white p-8 text-center">
-        <div className="max-w-sm space-y-2">
-          <p className="font-editorial text-lg font-semibold text-[#18181B]">
-            Print-Ready Resume Sheet
-          </p>
-          <p className="text-xs leading-relaxed text-[#52525B]">
-            Upload or paste your resume and target job description in Column 1, then select{' '}
-            <span className="font-semibold text-[#9F1239]">Analyze Resume &amp; Find Gaps</span>.
-          </p>
-        </div>
-      </div>
-    );
-  }
+    TEMPLATE_SWATCHES.find((s) => s.id === template)?.color ?? '#1E3A8A';
 
-  const contactItems = [
-    resume.contact.email,
-    resume.contact.phone,
-    resume.contact.location,
-    ...resume.contact.links,
-  ].filter(Boolean);
+  const padClass =
+    template === 'compact' || density === 'compact'
+      ? 'p-5 sm:p-6'
+      : density === 'airy'
+        ? 'p-7 sm:p-10'
+        : 'p-6 sm:p-8';
 
-  const avatar = (resume.images ?? []).find(
-    (i) => i.placement === 'header_avatar' && i.dataUrl,
-  );
+  const gapClass =
+    template === 'compact' || density === 'compact'
+      ? 'mt-3'
+      : density === 'airy'
+        ? 'mt-5'
+        : 'mt-4';
+
+  const moveSection = (key: SectionKey, dir: -1 | 1) => {
+    setSectionOrder((prev) => {
+      const idx = prev.indexOf(key);
+      const nextIdx = idx + dir;
+      if (idx < 0 || nextIdx < 0 || nextIdx >= prev.length) return prev;
+      const copy = [...prev];
+      [copy[idx], copy[nextIdx]] = [copy[nextIdx], copy[idx]];
+      return copy;
+    });
+  };
 
   return (
-    <article
-      aria-label="Formatted resume preview"
-      className={`rounded-lg border border-[#E5E0D8] bg-white text-[#18181B] shadow-sm ${
-        isCompact ? 'p-5 sm:p-6' : 'p-6 sm:p-8'
-      }`}
-    >
-      <header
-        className="flex items-center justify-between gap-4 border-b-2 pb-3"
-        style={{ borderColor: accentColor }}
-      >
-        <div>
-          <h2 className="font-editorial text-2xl font-bold tracking-tight text-[#18181B]">
-            {resume.contact.name || 'Candidate Name'}
-          </h2>
-          {contactItems.length > 0 && (
-            <p className="mt-1 text-xs text-[#52525B]">{contactItems.join('  |  ')}</p>
-          )}
+    <div className="rounded-xl border border-[#DFDBD2] bg-[#EAE6DF] p-3 sm:p-5">
+      {/* Paper Style Toolbar */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E5E0D8] bg-white px-3 py-2">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Resume color templates">
+          <span className="mr-1 text-[11px] font-semibold text-[#52525B]">Style:</span>
+          {TEMPLATE_SWATCHES.map((sw) => {
+            const active = template === sw.id;
+            return (
+              <button
+                key={sw.id}
+                type="button"
+                onClick={() => onTemplateChange(sw.id)}
+                title={sw.label}
+                aria-label={`Select ${sw.label} template`}
+                aria-pressed={active}
+                className={`inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-semibold transition ${
+                  active
+                    ? 'border-[#18181B] bg-[#FAF8F5] text-[#18181B]'
+                    : 'border-[#E5E0D8] bg-white text-[#52525B] hover:text-[#18181B]'
+                }`}
+              >
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: sw.color }}
+                  aria-hidden="true"
+                />
+                <span className="hidden sm:inline">{sw.label.split(' ')[1]}</span>
+              </button>
+            );
+          })}
         </div>
-        {avatar && (
-          <img
-            src={avatar.dataUrl}
-            alt={avatar.label || `${resume.contact.name || 'Candidate'} profile photo`}
-            width={64}
-            height={64}
-            className="h-16 w-16 shrink-0 rounded-md border border-[#E5E0D8] object-cover"
-          />
-        )}
-      </header>
 
-      {resume.summary && (
-        <section className="mt-4">
-          <h3
-            className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider"
-            style={{ color: accentColor }}
-          >
-            Summary
-          </h3>
-          <p className="mt-1.5 text-xs leading-relaxed text-[#18181B]">{resume.summary}</p>
-        </section>
-      )}
-
-      {resume.experience.length > 0 && (
-        <section className="mt-4">
-          <h3
-            className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider"
-            style={{ color: accentColor }}
-          >
-            Experience
-          </h3>
-          <div className="mt-2 space-y-3">
-            {resume.experience.map((exp, idx) => (
-              <div key={exp.id || idx}>
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="text-xs font-bold text-[#18181B]">
-                    {exp.role}
-                    {exp.company ? `, ${exp.company}` : ''}
-                  </p>
-                  <p className="text-[11px] tabular-nums text-[#52525B]">
-                    {[exp.startDate, exp.endDate].filter(Boolean).join(' - ')}
-                    {exp.location ? ` | ${exp.location}` : ''}
-                  </p>
-                </div>
-                <ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-relaxed text-[#18181B]">
-                  {exp.bullets.map((b, bIdx) => (
-                    <li key={bIdx}>{b}</li>
-                  ))}
-                </ul>
-              </div>
+        <div className="flex items-center gap-2">
+          <div className="inline-flex rounded-md border border-[#E5E0D8] bg-[#FAF8F5] p-0.5">
+            {(['airy', 'balanced', 'compact'] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => onDensityChange(d)}
+                className={`cursor-pointer rounded px-2 py-1 text-[11px] font-semibold capitalize transition ${
+                  density === d
+                    ? 'bg-white text-[#18181B] shadow-xs'
+                    : 'text-[#52525B] hover:text-[#18181B]'
+                }`}
+              >
+                {d}
+              </button>
             ))}
           </div>
-        </section>
-      )}
 
-      {resume.projects.length > 0 && (
-        <section className="mt-4">
-          <h3
-            className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider"
-            style={{ color: accentColor }}
+          <button
+            type="button"
+            onClick={() => setZoom((z) => (z === 'full' ? 'fit' : 'full'))}
+            aria-label={zoom === 'full' ? 'Zoom out paper view' : 'Zoom in paper view'}
+            className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md border border-[#E5E0D8] bg-white px-2 py-1 text-[11px] font-semibold text-[#52525B] hover:text-[#18181B]"
           >
-            Projects
-          </h3>
-          <div className="mt-2 space-y-2.5">
-            {resume.projects.map((proj, idx) => (
-              <div key={proj.id || idx}>
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="text-xs font-bold text-[#18181B]">
-                    {proj.name}
-                    {proj.techStack.length > 0 && (
-                      <span className="font-normal text-[#52525B]">
-                        {' '}
-                        ({proj.techStack.join(', ')})
-                      </span>
+            {zoom === 'full' ? (
+              <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {zoom === 'full' ? '90%' : '100%'}
+          </button>
+        </div>
+      </div>
+
+      {!resume ? (
+        <div className="mx-auto flex min-h-[620px] max-w-[760px] flex-col items-center justify-center rounded border border-[#DFDBD2] bg-white p-8 text-center shadow-[0_14px_38px_-12px_rgba(24,24,27,0.14)]">
+          <div className="max-w-sm space-y-3">
+            <p className="font-editorial text-2xl font-semibold text-[#18181B]">
+              Your Print-Ready Sheet
+            </p>
+            <p className="text-xs leading-relaxed text-[#52525B]">
+              Upload or paste your resume and target job description on the left, or load a sample
+              to preview the live paper layout immediately.
+            </p>
+            {onLoadSample && (
+              <button
+                type="button"
+                onClick={onLoadSample}
+                className="mt-2 inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-md bg-[#9F1239] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#881337]"
+              >
+                Load Sample &amp; Preview Sheet
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className={zoom === 'fit' ? 'mx-auto origin-top scale-[0.92] transition-transform' : 'mx-auto transition-transform'}>
+          <article
+            aria-label="Formatted resume preview"
+            className={`mx-auto min-h-[780px] max-w-[760px] rounded border border-[#DFDBD2] bg-white text-[#18181B] shadow-[0_14px_38px_-12px_rgba(24,24,27,0.16)] ${padClass}`}
+          >
+            {(() => {
+              const contactItems = [
+                resume.contact.email,
+                resume.contact.phone,
+                resume.contact.location,
+                ...resume.contact.links,
+              ].filter(Boolean);
+              const avatar = (resume.images ?? []).find(
+                (i) => i.placement === 'header_avatar' && i.dataUrl,
+              );
+
+              return (
+                <header
+                  className="flex items-center justify-between gap-4 border-b-2 pb-3"
+                  style={{ borderColor: accentColor }}
+                >
+                  <div>
+                    <h2 className="font-editorial text-2xl font-bold tracking-tight text-[#18181B] sm:text-[26px]">
+                      {resume.contact.name || 'Candidate Name'}
+                    </h2>
+                    {contactItems.length > 0 && (
+                      <p className="mt-1 text-xs text-[#52525B]">{contactItems.join('  |  ')}</p>
                     )}
-                  </p>
-                  {proj.link && <p className="text-[11px] text-[#52525B]">{proj.link}</p>}
+                  </div>
+                  {avatar && (
+                    <img
+                      src={avatar.dataUrl}
+                      alt={avatar.label || `${resume.contact.name || 'Candidate'} profile photo`}
+                      width={68}
+                      height={68}
+                      className="h-17 w-17 shrink-0 rounded-md border border-[#E5E0D8] object-cover"
+                    />
+                  )}
+                </header>
+              );
+            })()}
+
+            {sectionOrder.map((key) => {
+              const SectionHeader = ({ title }: { title: string }) => (
+                <div className="group flex items-center justify-between border-b border-[#E5E0D8] pb-0.5">
+                  <h3
+                    className="text-[11px] font-bold uppercase tracking-wider"
+                    style={{ color: accentColor }}
+                  >
+                    {title}
+                  </h3>
+                  <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                    <button
+                      type="button"
+                      onClick={() => moveSection(key, -1)}
+                      aria-label={`Move ${title} up`}
+                      className="cursor-pointer rounded p-0.5 text-[#52525B] hover:bg-[#FAF8F5] hover:text-[#18181B]"
+                    >
+                      <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveSection(key, 1)}
+                      aria-label={`Move ${title} down`}
+                      className="cursor-pointer rounded p-0.5 text-[#52525B] hover:bg-[#FAF8F5] hover:text-[#18181B]"
+                    >
+                      <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
-                <ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-relaxed text-[#18181B]">
-                  {proj.bullets.map((b, bIdx) => (
-                    <li key={bIdx}>{b}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-          <SectionImages resume={resume} placement="projects" />
-        </section>
-      )}
+              );
 
-      {resume.skills.categories.length > 0 && (
-        <section className="mt-4">
-          <h3
-            className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider"
-            style={{ color: accentColor }}
-          >
-            Skills
-          </h3>
-          <div className="mt-1.5 space-y-1">
-            {resume.skills.categories.map((cat, idx) => (
-              <p key={idx} className="text-xs text-[#18181B]">
-                <span className="font-semibold">{cat.name}:</span> {cat.items.join(', ')}
-              </p>
-            ))}
-          </div>
-        </section>
-      )}
+              if (key === 'summary' && resume.summary) {
+                return (
+                  <section key={key} className={gapClass}>
+                    <SectionHeader title="Summary" />
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#18181B]">{resume.summary}</p>
+                  </section>
+                );
+              }
+              if (key === 'experience' && resume.experience.length > 0) {
+                return (
+                  <section key={key} className={gapClass}>
+                    <SectionHeader title="Experience" />
+                    <div className="mt-2 space-y-3">
+                      {resume.experience.map((exp, idx) => (
+                        <div key={exp.id || idx}>
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <p className="text-xs font-bold text-[#18181B]">
+                              {exp.role}
+                              {exp.company ? `, ${exp.company}` : ''}
+                            </p>
+                            <p className="text-[11px] tabular-nums text-[#52525B]">
+                              {[exp.startDate, exp.endDate].filter(Boolean).join(' - ')}
+                              {exp.location ? ` | ${exp.location}` : ''}
+                            </p>
+                          </div>
+                          <ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-relaxed text-[#18181B]">
+                            {exp.bullets.map((b, bIdx) => (
+                              <li key={bIdx}>{b}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                );
+              }
+              if (key === 'projects' && resume.projects.length > 0) {
+                return (
+                  <section key={key} className={gapClass}>
+                    <SectionHeader title="Projects" />
+                    <div className="mt-2 space-y-2.5">
+                      {resume.projects.map((proj, idx) => (
+                        <div key={proj.id || idx}>
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <p className="text-xs font-bold text-[#18181B]">
+                              {proj.name}
+                              {proj.techStack.length > 0 && (
+                                <span className="font-normal text-[#52525B]">
+                                  {' '}
+                                  ({proj.techStack.join(', ')})
+                                </span>
+                              )}
+                            </p>
+                            {proj.link && <p className="text-[11px] text-[#52525B]">{proj.link}</p>}
+                          </div>
+                          <ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-relaxed text-[#18181B]">
+                            {proj.bullets.map((b, bIdx) => (
+                              <li key={bIdx}>{b}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                    <SectionImages resume={resume} placement="projects" />
+                  </section>
+                );
+              }
+              if (key === 'skills' && resume.skills.categories.length > 0) {
+                return (
+                  <section key={key} className={gapClass}>
+                    <SectionHeader title="Skills" />
+                    <div className="mt-1.5 space-y-1">
+                      {resume.skills.categories.map((cat, idx) => (
+                        <p key={idx} className="text-xs text-[#18181B]">
+                          <span className="font-semibold">{cat.name}:</span> {cat.items.join(', ')}
+                        </p>
+                      ))}
+                    </div>
+                  </section>
+                );
+              }
+              if (key === 'education' && resume.education.length > 0) {
+                return (
+                  <section key={key} className={gapClass}>
+                    <SectionHeader title="Education" />
+                    <div className="mt-1.5 space-y-1">
+                      {resume.education.map((edu, idx) => (
+                        <div key={idx} className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                          <p className="text-[#18181B]">
+                            <span className="font-semibold">{edu.degree}</span>
+                            {edu.institution ? `, ${edu.institution}` : ''}
+                          </p>
+                          <p className="text-[11px] tabular-nums text-[#52525B]">
+                            {[edu.year, edu.details].filter(Boolean).join(' | ')}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                );
+              }
+              if (key === 'certifications' && resume.certifications.length > 0) {
+                return (
+                  <section key={key} className={gapClass}>
+                    <SectionHeader title="Certifications" />
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-[#18181B]">
+                      {resume.certifications.map((c, idx) => (
+                        <li key={idx}>{c}</li>
+                      ))}
+                    </ul>
+                    <SectionImages resume={resume} placement="certifications" />
+                  </section>
+                );
+              }
+              if (key === 'achievements' && resume.achievements.length > 0) {
+                return (
+                  <section key={key} className={gapClass}>
+                    <SectionHeader title="Achievements" />
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-[#18181B]">
+                      {resume.achievements.map((a, idx) => (
+                        <li key={idx}>{a}</li>
+                      ))}
+                    </ul>
+                    <SectionImages resume={resume} placement="achievements" />
+                  </section>
+                );
+              }
+              return null;
+            })}
 
-      {resume.education.length > 0 && (
-        <section className="mt-4">
-          <h3
-            className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider"
-            style={{ color: accentColor }}
-          >
-            Education
-          </h3>
-          <div className="mt-1.5 space-y-1">
-            {resume.education.map((edu, idx) => (
-              <div key={idx} className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-                <p className="text-[#18181B]">
-                  <span className="font-semibold">{edu.degree}</span>
-                  {edu.institution ? `, ${edu.institution}` : ''}
-                </p>
-                <p className="text-[11px] tabular-nums text-[#52525B]">
-                  {[edu.year, edu.details].filter(Boolean).join(' | ')}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+            <SectionImages resume={resume} placement="footer" />
 
-      {resume.certifications.length > 0 && (
-        <section className="mt-4">
-          <h3
-            className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider"
-            style={{ color: accentColor }}
-          >
-            Certifications
-          </h3>
-          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-[#18181B]">
-            {resume.certifications.map((c, idx) => (
-              <li key={idx}>{c}</li>
-            ))}
-          </ul>
-          <SectionImages resume={resume} placement="certifications" />
-        </section>
+            <div className="mt-8 border-t border-dashed border-[#D6D0C4] pt-1.5 text-center text-[10px] font-medium uppercase tracking-widest text-[#71717A]">
+              US Letter Page 1 Reference
+            </div>
+          </article>
+        </div>
       )}
-
-      {resume.achievements.length > 0 && (
-        <section className="mt-4">
-          <h3
-            className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider"
-            style={{ color: accentColor }}
-          >
-            Achievements
-          </h3>
-          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-[#18181B]">
-            {resume.achievements.map((a, idx) => (
-              <li key={idx}>{a}</li>
-            ))}
-          </ul>
-          <SectionImages resume={resume} placement="achievements" />
-        </section>
-      )}
-
-      <SectionImages resume={resume} placement="footer" />
-    </article>
+    </div>
   );
 }

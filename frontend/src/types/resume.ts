@@ -131,7 +131,8 @@ export interface ChatMessage {
   editCount?: number;
 }
 
-export type ResumeTemplate = 'executive' | 'modern' | 'compact';
+export type ResumeTemplate = 'executive' | 'modern' | 'compact' | 'emerald';
+export type ResumeDensity = 'airy' | 'balanced' | 'compact';
 
 export interface CoverLetterResponse {
   subject: string;

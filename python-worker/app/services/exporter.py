@@ -64,16 +64,20 @@ def _scaled_rl_image(img_item: ResumeImage, max_w_in: float, max_h_in: float) ->
     return RLImage(buf, width=w_in * inch, height=h_in * inch)
 
 
-def export_pdf(resume: ResumeData, template: str = "executive") -> bytes:
+def export_pdf(resume: ResumeData, template: str = "executive", density: str = "balanced") -> bytes:
     """Render an executive, ATS-parseable single-column PDF with optional embedded images."""
-    accent_hex = {"executive": "#1E3A8A", "modern": "#9F1239", "compact": "#0F172A"}.get(
-        template, "#1E3A8A"
-    )
+    accent_hex = {
+        "executive": "#1E3A8A",
+        "modern": "#9F1239",
+        "compact": "#0F172A",
+        "emerald": "#065F46",
+    }.get(template, "#1E3A8A")
     accent = colors.HexColor(accent_hex)
-    is_compact = template == "compact"
+    is_compact = template == "compact" or density == "compact"
+    is_airy = density == "airy" and template != "compact"
     buffer = BytesIO()
     page_w, _ = letter
-    margin = (0.45 if is_compact else 0.55) * inch
+    margin = (0.45 if is_compact else 0.62 if is_airy else 0.55) * inch
     usable_w = page_w - 2 * margin
 
     doc = SimpleDocTemplate(
@@ -81,8 +85,8 @@ def export_pdf(resume: ResumeData, template: str = "executive") -> bytes:
         pagesize=letter,
         leftMargin=margin,
         rightMargin=margin,
-        topMargin=(0.42 if is_compact else 0.5) * inch,
-        bottomMargin=(0.42 if is_compact else 0.5) * inch,
+        topMargin=(0.42 if is_compact else 0.58 if is_airy else 0.5) * inch,
+        bottomMargin=(0.42 if is_compact else 0.58 if is_airy else 0.5) * inch,
     )
 
     base = getSampleStyleSheet()
@@ -331,12 +335,13 @@ def export_pdf(resume: ResumeData, template: str = "executive") -> bytes:
     return buffer.getvalue()
 
 
-def export_docx(resume: ResumeData, template: str = "executive") -> bytes:
+def export_docx(resume: ResumeData, template: str = "executive", density: str = "balanced") -> bytes:
     """Render an executive, ATS-safe DOCX document with optional embedded images."""
     accent_rgb = {
         "executive": RGBColor(30, 58, 138),
         "modern": RGBColor(159, 18, 57),
         "compact": RGBColor(15, 23, 42),
+        "emerald": RGBColor(6, 95, 70),
     }.get(template, RGBColor(30, 58, 138))
     doc = Document()
     for section in doc.sections:
