@@ -9,6 +9,7 @@ use axum::Router;
 use base64::Engine;
 use foliopress_backend::config::Settings;
 use foliopress_backend::exporter::{export_docx, export_pdf};
+use foliopress_backend::gateway_app::{build_gateway_router, GatewayState};
 use foliopress_backend::llm::{LlmBackend, LlmError};
 use foliopress_backend::models::{
     ATSReport, AnalyzeResponse, ChatEditResponse, ClarifyingQuestion, ContactInfo, DiffEntry,
@@ -318,4 +319,42 @@ async fn test_failover_router_switches_to_backup_when_primary_down() {
     let st_val: serde_json::Value = serde_json::from_slice(&st_bytes).unwrap();
     assert_eq!(st_val["activeTarget"], "backup");
     assert_eq!(st_val["failoverCount"], 1);
+}
+
+#[tokio::test]
+async fn test_rust_gateway_forwards_and_sets_security_headers() {
+    let worker_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let worker_addr = worker_listener.local_addr().unwrap();
+    let worker_app = Router::new()
+        .route("/api/health", get(|| async { "worker-ok" }))
+        .route("/api/ping", get(|| async { "pong" }));
+    tokio::spawn(async move {
+        let _ = axum::serve(worker_listener, worker_app).await;
+    });
+
+    let gw_state = GatewayState::new(
+        format!("http://{worker_addr}"),
+        "gemini".into(),
+        "gemini-3.5-flash-lite".into(),
+    );
+    let gw = build_gateway_router(gw_state, &["*".into()], None);
+
+    let r_health = gw
+        .clone()
+        .oneshot(Request::get("/api/health").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(r_health.status(), StatusCode::OK);
+    assert_eq!(
+        r_health.headers().get("x-content-type-options").unwrap(),
+        "nosniff"
+    );
+    assert_eq!(r_health.headers().get("x-frame-options").unwrap(), "DENY");
+
+    let r_ping = gw
+        .oneshot(Request::get("/api/ping").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(r_ping.status(), StatusCode::OK);
+    assert_eq!(r_ping.headers().get("x-gateway").unwrap(), "rust-axum");
 }

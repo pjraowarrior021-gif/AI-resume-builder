@@ -11,6 +11,10 @@ path = "src/bin/server.rs"
 name = "foliopress-router"
 path = "src/bin/router.rs"
 
+[[bin]]
+name = "foliopress-gateway"
+path = "src/bin/gateway.rs"
+
 [dependencies]
 axum = { version = "0.8", features = ["multipart"] }
 base64 = "0.22"

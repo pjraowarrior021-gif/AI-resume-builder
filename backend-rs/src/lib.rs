@@ -1,5 +1,6 @@
 pub mod config;
 pub mod exporter;
+pub mod gateway_app;
 pub mod llm;
 pub mod models;
 pub mod parser;
