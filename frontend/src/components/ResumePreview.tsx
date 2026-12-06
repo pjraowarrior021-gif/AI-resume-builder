@@ -1,7 +1,8 @@
-import type { ImagePlacement, ResumeData } from '../types/resume';
+import type { ImagePlacement, ResumeData, ResumeTemplate } from '../types/resume';
 
 interface ResumePreviewProps {
   resume: ResumeData | null;
+  template?: ResumeTemplate;
 }
 
 function SectionImages({ resume, placement }: { resume: ResumeData; placement: ImagePlacement }) {
@@ -28,7 +29,14 @@ function SectionImages({ resume, placement }: { resume: ResumeData; placement: I
   );
 }
 
-export function ResumePreview({ resume }: ResumePreviewProps) {
+export function ResumePreview({ resume, template = 'executive' }: ResumePreviewProps) {
+  const accentColor =
+    template === 'executive'
+      ? '#1E3A8A'
+      : template === 'compact'
+        ? '#0F172A'
+        : '#9F1239';
+  const isCompact = template === 'compact';
   if (!resume) {
     return (
       <div className="flex min-h-[460px] items-center justify-center rounded-lg border border-dashed border-[#D6D0C4] bg-white p-8 text-center">
@@ -59,9 +67,14 @@ export function ResumePreview({ resume }: ResumePreviewProps) {
   return (
     <article
       aria-label="Formatted resume preview"
-      className="rounded-lg border border-[#E5E0D8] bg-white p-6 text-[#18181B] shadow-sm sm:p-8"
+      className={`rounded-lg border border-[#E5E0D8] bg-white text-[#18181B] shadow-sm ${
+        isCompact ? 'p-5 sm:p-6' : 'p-6 sm:p-8'
+      }`}
     >
-      <header className="flex items-center justify-between gap-4 border-b-2 border-[#9F1239] pb-3">
+      <header
+        className="flex items-center justify-between gap-4 border-b-2 pb-3"
+        style={{ borderColor: accentColor }}
+      >
         <div>
           <h2 className="font-editorial text-2xl font-bold tracking-tight text-[#18181B]">
             {resume.contact.name || 'Candidate Name'}
@@ -83,7 +96,10 @@ export function ResumePreview({ resume }: ResumePreviewProps) {
 
       {resume.summary && (
         <section className="mt-4">
-          <h3 className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider text-[#9F1239]">
+          <h3
+            className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider"
+            style={{ color: accentColor }}
+          >
             Summary
           </h3>
           <p className="mt-1.5 text-xs leading-relaxed text-[#18181B]">{resume.summary}</p>
@@ -92,7 +108,10 @@ export function ResumePreview({ resume }: ResumePreviewProps) {
 
       {resume.experience.length > 0 && (
         <section className="mt-4">
-          <h3 className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider text-[#9F1239]">
+          <h3
+            className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider"
+            style={{ color: accentColor }}
+          >
             Experience
           </h3>
           <div className="mt-2 space-y-3">
@@ -121,7 +140,10 @@ export function ResumePreview({ resume }: ResumePreviewProps) {
 
       {resume.projects.length > 0 && (
         <section className="mt-4">
-          <h3 className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider text-[#9F1239]">
+          <h3
+            className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider"
+            style={{ color: accentColor }}
+          >
             Projects
           </h3>
           <div className="mt-2 space-y-2.5">
@@ -153,7 +175,10 @@ export function ResumePreview({ resume }: ResumePreviewProps) {
 
       {resume.skills.categories.length > 0 && (
         <section className="mt-4">
-          <h3 className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider text-[#9F1239]">
+          <h3
+            className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider"
+            style={{ color: accentColor }}
+          >
             Skills
           </h3>
           <div className="mt-1.5 space-y-1">
@@ -168,7 +193,10 @@ export function ResumePreview({ resume }: ResumePreviewProps) {
 
       {resume.education.length > 0 && (
         <section className="mt-4">
-          <h3 className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider text-[#9F1239]">
+          <h3
+            className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider"
+            style={{ color: accentColor }}
+          >
             Education
           </h3>
           <div className="mt-1.5 space-y-1">
@@ -189,7 +217,10 @@ export function ResumePreview({ resume }: ResumePreviewProps) {
 
       {resume.certifications.length > 0 && (
         <section className="mt-4">
-          <h3 className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider text-[#9F1239]">
+          <h3
+            className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider"
+            style={{ color: accentColor }}
+          >
             Certifications
           </h3>
           <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-[#18181B]">
@@ -203,7 +234,10 @@ export function ResumePreview({ resume }: ResumePreviewProps) {
 
       {resume.achievements.length > 0 && (
         <section className="mt-4">
-          <h3 className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider text-[#9F1239]">
+          <h3
+            className="border-b border-[#E5E0D8] pb-0.5 text-[11px] font-bold uppercase tracking-wider"
+            style={{ color: accentColor }}
+          >
             Achievements
           </h3>
           <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-[#18181B]">

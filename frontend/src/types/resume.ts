@@ -130,3 +130,33 @@ export interface ChatMessage {
   text: string;
   editCount?: number;
 }
+
+export type ResumeTemplate = 'executive' | 'modern' | 'compact';
+
+export interface CoverLetterResponse {
+  subject: string;
+  salutation: string;
+  paragraphs: string[];
+  closing: string;
+  signature: string;
+}
+
+export interface InterviewQuestionItem {
+  category: 'technical' | 'behavioral' | 'gap-probe';
+  question: string;
+  whyAsked: string;
+  talkingPoint: string;
+}
+
+export interface InterviewPrepResponse {
+  questions: InterviewQuestionItem[];
+}
+
+export interface SavedVersion {
+  id: string;
+  label: string;
+  savedAt: string;
+  resume: ResumeData;
+  template: ResumeTemplate;
+  jobDescription: string;
+}

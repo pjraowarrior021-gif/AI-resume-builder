@@ -2,8 +2,11 @@ import type {
   AnalyzeResponse,
   ChatEditResponse,
   ClarifyingAnswer,
+  CoverLetterResponse,
+  InterviewPrepResponse,
   ResumeData,
   ResumeImage,
+  ResumeTemplate,
   TailoredResumeResult,
   TailoringPreferences,
 } from '../types/resume';
@@ -79,14 +82,45 @@ export async function chatEditResume(params: {
   return handleJsonResponse<ChatEditResponse>(res);
 }
 
+export async function generateCoverLetter(params: {
+  resume: ResumeData;
+  jobDescription: string;
+  preferences: TailoringPreferences;
+  llmProvider?: string;
+  llmModel?: string;
+}): Promise<CoverLetterResponse> {
+  const res = await fetch('/api/cover-letter', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return handleJsonResponse<CoverLetterResponse>(res);
+}
+
+export async function generateInterviewPrep(params: {
+  resume: ResumeData;
+  jobDescription: string;
+  missingKeywords: string[];
+  llmProvider?: string;
+  llmModel?: string;
+}): Promise<InterviewPrepResponse> {
+  const res = await fetch('/api/interview-prep', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return handleJsonResponse<InterviewPrepResponse>(res);
+}
+
 export async function downloadExportedResume(
   format: 'pdf' | 'docx',
   resume: ResumeData,
+  template: ResumeTemplate = 'executive',
 ): Promise<void> {
   const res = await fetch(`/api/export/${format}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ resume }),
+    body: JSON.stringify({ resume, template }),
   });
   if (!res.ok) {
     throw new Error(`Failed to export ${format.toUpperCase()} (${res.status})`);

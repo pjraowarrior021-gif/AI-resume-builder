@@ -3,7 +3,9 @@ from app.schemas.resume import (
     AnalyzeResponse,
     ChatEditResponse,
     ClarifyingAnswer,
+    CoverLetterResponse,
     GapAnalysisResult,
+    InterviewPrepResponse,
     ResumeData,
     ResumeImage,
     TailoredResumeResult,
@@ -174,3 +176,63 @@ async def run_chat_edit(
     )
     restored = _restore_image_data(result.updatedResume, data_map, current_resume.images)
     return result.model_copy(update={"updatedResume": restored})
+
+
+COVER_LETTER_SYSTEM = (
+    "You are an executive career writer. Write a concise, high-impact cover letter tailored to the target Job Description "
+    "using ONLY facts, projects, roles, and metrics present in the candidate's resume. "
+    "Never invent experience or use clichés ('I am writing to express my interest', 'hit the ground running'). "
+    "Return 3-4 crisp paragraphs with a clear subject line, salutation, closing, and signature."
+)
+
+INTERVIEW_PREP_SYSTEM = (
+    "You are a senior hiring manager and technical interviewer. Based on the candidate's resume, missing JD keywords, "
+    "and the target Job Description, generate 6 realistic interview questions (mix of technical, behavioral, and gap-probe) "
+    "along with why each is asked and a concrete talkingPoint grounded in the candidate's real background."
+)
+
+
+async def run_cover_letter(
+    resume: ResumeData,
+    job_description: str,
+    preferences: TailoringPreferences,
+    llm_client: LLMClient,
+    provider: str | None = None,
+    model: str | None = None,
+) -> CoverLetterResponse:
+    lean_resume, _ = _strip_image_data(resume)
+    prompt = (
+        f"CANDIDATE RESUME JSON:\n{lean_resume.model_dump_json()}\n\n"
+        f"TARGET JOB DESCRIPTION:\n{job_description}\n\n"
+        f"PREFERENCES:\n{preferences.model_dump_json()}"
+    )
+    return await llm_client.generate_structured(
+        system_prompt=COVER_LETTER_SYSTEM,
+        user_prompt=prompt,
+        response_model=CoverLetterResponse,
+        provider=provider,
+        model=model,
+    )
+
+
+async def run_interview_prep(
+    resume: ResumeData,
+    job_description: str,
+    missing_keywords: list[str],
+    llm_client: LLMClient,
+    provider: str | None = None,
+    model: str | None = None,
+) -> InterviewPrepResponse:
+    lean_resume, _ = _strip_image_data(resume)
+    prompt = (
+        f"CANDIDATE RESUME JSON:\n{lean_resume.model_dump_json()}\n\n"
+        f"MISSING JD KEYWORDS:\n{json.dumps(missing_keywords)}\n\n"
+        f"TARGET JOB DESCRIPTION:\n{job_description}"
+    )
+    return await llm_client.generate_structured(
+        system_prompt=INTERVIEW_PREP_SYSTEM,
+        user_prompt=prompt,
+        response_model=InterviewPrepResponse,
+        provider=provider,
+        model=model,
+    )

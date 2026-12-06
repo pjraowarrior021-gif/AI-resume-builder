@@ -1,30 +1,44 @@
 import {
+  Bookmark,
   Download,
   FileDiff,
+  FileSearch,
   FileText,
+  HelpCircle,
+  Mail,
   SlidersHorizontal,
+  Trash2,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   analyzeResume,
   chatEditResume,
   downloadExportedResume,
+  generateCoverLetter,
+  generateInterviewPrep,
   parseResumeFile,
   tailorResume,
 } from './api/client';
 import { AgentChatColumn } from './components/AgentChatColumn';
+import { AtsParserView } from './components/AtsParserView';
 import { AtsScoreCard } from './components/AtsScoreCard';
 import { ClarifyingQuestions } from './components/ClarifyingQuestions';
+import { CoverLetterPanel } from './components/CoverLetterPanel';
 import { DiffView } from './components/DiffView';
 import { InputPanel } from './components/InputPanel';
+import { InterviewPrepPanel } from './components/InterviewPrepPanel';
 import { ResumePreview } from './components/ResumePreview';
 import type {
   ATSReport,
   ChatMessage,
+  CoverLetterResponse,
   DiffEntry,
   GapAnalysisResult,
+  InterviewPrepResponse,
   ResumeData,
   ResumeImage,
+  ResumeTemplate,
+  SavedVersion,
   TailoringPreferences,
 } from './types/resume';
 
@@ -89,8 +103,32 @@ export function App() {
   const [changes, setChanges] = useState<DiffEntry[]>([]);
   const [atsReport, setAtsReport] = useState<ATSReport | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
-  const [activeTab, setActiveTab] = useState<'preview' | 'diff'>('preview');
+  const [template, setTemplate] = useState<ResumeTemplate>('executive');
+  const [coverLetter, setCoverLetter] = useState<CoverLetterResponse | null>(null);
+  const [isGeneratingCover, setIsGeneratingCover] = useState(false);
+  const [interviewPrep, setInterviewPrep] = useState<InterviewPrepResponse | null>(null);
+  const [isGeneratingPrep, setIsGeneratingPrep] = useState(false);
+  const [savedVersions, setSavedVersions] = useState<SavedVersion[]>(() => {
+    try {
+      const raw = localStorage.getItem('foliopress_saved_versions_v1');
+      return raw ? (JSON.parse(raw) as SavedVersion[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [showSaved, setShowSaved] = useState(false);
+  const [activeTab, setActiveTab] = useState<
+    'preview' | 'diff' | 'parser' | 'cover' | 'interview'
+  >('preview');
   const [mobilePane, setMobilePane] = useState<'source' | 'editor' | 'preview'>('source');
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('foliopress_saved_versions_v1', JSON.stringify(savedVersions));
+    } catch {
+      // ignore quota errors
+    }
+  }, [savedVersions]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -268,13 +306,83 @@ export function App() {
     setError(null);
     setIsExporting(format);
     try {
-      await downloadExportedResume(format, activeResume);
+      await downloadExportedResume(format, activeResume, template);
       setStatusNote(`Downloaded tailored-resume.${format}.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : `Failed to export ${format.toUpperCase()}.`);
     } finally {
       setIsExporting(null);
     }
+  };
+
+  const handleGenerateCoverLetter = async () => {
+    if (!activeResume) return;
+    setError(null);
+    setIsGeneratingCover(true);
+    try {
+      const res = await generateCoverLetter({
+        resume: activeResume,
+        jobDescription,
+        preferences,
+        llmProvider: llmProvider.trim() || undefined,
+        llmModel: llmModel.trim() || undefined,
+      });
+      setCoverLetter(res);
+      setStatusNote('Cover letter generated.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Cover letter generation failed.');
+    } finally {
+      setIsGeneratingCover(false);
+    }
+  };
+
+  const handleGenerateInterviewPrep = async () => {
+    if (!activeResume) return;
+    setError(null);
+    setIsGeneratingPrep(true);
+    try {
+      const res = await generateInterviewPrep({
+        resume: activeResume,
+        jobDescription,
+        missingKeywords: gapAnalysis?.missingKeywords ?? [],
+        llmProvider: llmProvider.trim() || undefined,
+        llmModel: llmModel.trim() || undefined,
+      });
+      setInterviewPrep(res);
+      setStatusNote('Interview prep questions generated.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Interview prep failed.');
+    } finally {
+      setIsGeneratingPrep(false);
+    }
+  };
+
+  const handleSaveVersion = () => {
+    if (!activeResume) return;
+    const roleLabel =
+      preferences.targetRole.trim() ||
+      activeResume.contact.name.trim() ||
+      'Resume Snapshot';
+    const next: SavedVersion = {
+      id: `ver-${Date.now()}`,
+      label: `${roleLabel} (${template})`,
+      savedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      resume: activeResume,
+      template,
+      jobDescription,
+    };
+    setSavedVersions((prev) => [next, ...prev].slice(0, 10));
+    setStatusNote(`Saved version "${next.label}".`);
+  };
+
+  const handleLoadVersion = (ver: SavedVersion) => {
+    setTailoredResume(ver.resume);
+    setTemplate(ver.template);
+    if (ver.jobDescription) setJobDescription(ver.jobDescription);
+    if (ver.resume.images) setImages(ver.resume.images);
+    setShowSaved(false);
+    setActiveTab('preview');
+    setStatusNote(`Loaded saved version "${ver.label}".`);
   };
 
   return (
@@ -305,6 +413,23 @@ export function App() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={handleSaveVersion}
+              disabled={!activeResume}
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D0C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-[36px]"
+            >
+              <Bookmark className="h-3.5 w-3.5 text-[#9F1239]" aria-hidden="true" />
+              Save Version
+            </button>
+            <button
+              type="button"
+              aria-expanded={showSaved}
+              onClick={() => setShowSaved((s) => !s)}
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D0C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] sm:min-h-[36px]"
+            >
+              Saved ({savedVersions.length})
+            </button>
+            <button
+              type="button"
               onClick={handleLoadSample}
               className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D0C4] bg-[#FAF8F5] px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#F2EDE4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] sm:min-h-[36px]"
             >
@@ -321,6 +446,48 @@ export function App() {
             </button>
           </div>
         </div>
+
+        {showSaved && (
+          <div className="border-t border-[#E5E0D8] bg-[#FAF8F5] px-4 py-3 sm:px-6">
+            <div className="mx-auto max-w-[1600px]">
+              <p className="mb-2 text-xs font-semibold text-[#18181B]">
+                Saved Resume Versions (Browser Local)
+              </p>
+              {savedVersions.length === 0 ? (
+                <p className="text-xs text-[#52525B]">
+                  No saved versions yet. Analyze or tailor a resume, then click Save Version.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {savedVersions.map((ver) => (
+                    <div
+                      key={ver.id}
+                      className="inline-flex items-center gap-2 rounded-md border border-[#D6D0C4] bg-white px-2.5 py-1.5 text-xs"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleLoadVersion(ver)}
+                        className="cursor-pointer font-semibold text-[#18181B] hover:text-[#9F1239]"
+                      >
+                        {ver.label} · {ver.savedAt}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${ver.label}`}
+                        onClick={() =>
+                          setSavedVersions((prev) => prev.filter((v) => v.id !== ver.id))
+                        }
+                        className="cursor-pointer text-[#52525B] hover:text-[#9F1239]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {showSettings && (
           <div className="border-t border-[#E5E0D8] bg-[#FAF8F5] px-4 py-3 sm:px-6">
@@ -465,68 +632,137 @@ export function App() {
           >
             <AtsScoreCard gapAnalysis={gapAnalysis} atsReport={atsReport} />
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div
                 role="tablist"
                 aria-label="Resume output views"
-                className="inline-flex rounded-lg border border-[#E5E0D8] bg-white p-1"
+                className="inline-flex flex-wrap gap-1 rounded-lg border border-[#E5E0D8] bg-white p-1"
               >
                 <button
                   type="button"
                   role="tab"
                   aria-selected={activeTab === 'preview'}
                   onClick={() => setActiveTab('preview')}
-                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] sm:min-h-[34px] ${
+                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition sm:min-h-[34px] ${
                     activeTab === 'preview'
                       ? 'bg-[#9F1239] text-white'
                       : 'text-[#52525B] hover:text-[#18181B]'
                   }`}
                 >
                   <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                  Resume Preview
+                  Preview
                 </button>
                 <button
                   type="button"
                   role="tab"
                   aria-selected={activeTab === 'diff'}
                   onClick={() => setActiveTab('diff')}
-                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] sm:min-h-[34px] ${
+                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition sm:min-h-[34px] ${
                     activeTab === 'diff'
                       ? 'bg-[#9F1239] text-white'
                       : 'text-[#52525B] hover:text-[#18181B]'
                   }`}
                 >
                   <FileDiff className="h-3.5 w-3.5" aria-hidden="true" />
-                  Before / After Diff ({changes.length})
+                  Diff ({changes.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'parser'}
+                  onClick={() => setActiveTab('parser')}
+                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition sm:min-h-[34px] ${
+                    activeTab === 'parser'
+                      ? 'bg-[#9F1239] text-white'
+                      : 'text-[#52525B] hover:text-[#18181B]'
+                  }`}
+                >
+                  <FileSearch className="h-3.5 w-3.5" aria-hidden="true" />
+                  ATS Parser
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'cover'}
+                  onClick={() => setActiveTab('cover')}
+                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition sm:min-h-[34px] ${
+                    activeTab === 'cover'
+                      ? 'bg-[#9F1239] text-white'
+                      : 'text-[#52525B] hover:text-[#18181B]'
+                  }`}
+                >
+                  <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                  Cover Letter
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'interview'}
+                  onClick={() => setActiveTab('interview')}
+                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition sm:min-h-[34px] ${
+                    activeTab === 'interview'
+                      ? 'bg-[#9F1239] text-white'
+                      : 'text-[#52525B] hover:text-[#18181B]'
+                  }`}
+                >
+                  <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                  Interview Prep
                 </button>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <label htmlFor="template-select" className="sr-only">
+                  Resume Template
+                </label>
+                <select
+                  id="template-select"
+                  value={template}
+                  onChange={(e) => setTemplate(e.target.value as ResumeTemplate)}
+                  className="min-h-[44px] rounded-md border border-[#D6D0C4] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#18181B] focus:border-[#9F1239] focus:outline-none sm:min-h-[36px]"
+                >
+                  <option value="executive">Executive Navy</option>
+                  <option value="modern">Editorial Crimson</option>
+                  <option value="compact">Technical Compact</option>
+                </select>
                 <button
                   type="button"
                   onClick={() => handleExport('pdf')}
                   disabled={!activeResume || isExporting !== null}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D0C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-[36px]"
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D0C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-[36px]"
                 >
                   <Download className="h-3.5 w-3.5 text-[#9F1239]" aria-hidden="true" />
-                  {isExporting === 'pdf' ? 'Exporting...' : 'Export PDF'}
+                  {isExporting === 'pdf' ? 'Exporting...' : 'PDF'}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleExport('docx')}
                   disabled={!activeResume || isExporting !== null}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D0C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-[36px]"
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D0C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-[36px]"
                 >
                   <Download className="h-3.5 w-3.5 text-[#18181B]" aria-hidden="true" />
-                  {isExporting === 'docx' ? 'Exporting...' : 'Export DOCX'}
+                  {isExporting === 'docx' ? 'Exporting...' : 'DOCX'}
                 </button>
               </div>
             </div>
 
-            {activeTab === 'preview' ? (
-              <ResumePreview resume={activeResume} />
-            ) : (
-              <DiffView changes={changes} />
+            {activeTab === 'preview' && <ResumePreview resume={activeResume} template={template} />}
+            {activeTab === 'diff' && <DiffView changes={changes} />}
+            {activeTab === 'parser' && <AtsParserView resume={activeResume} />}
+            {activeTab === 'cover' && (
+              <CoverLetterPanel
+                hasResume={Boolean(activeResume)}
+                coverLetter={coverLetter}
+                isGenerating={isGeneratingCover}
+                onGenerate={handleGenerateCoverLetter}
+              />
+            )}
+            {activeTab === 'interview' && (
+              <InterviewPrepPanel
+                hasResume={Boolean(activeResume)}
+                prep={interviewPrep}
+                isGenerating={isGeneratingPrep}
+                onGenerate={handleGenerateInterviewPrep}
+              />
             )}
           </div>
         </div>

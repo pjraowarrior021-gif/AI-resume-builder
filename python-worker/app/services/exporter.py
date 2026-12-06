@@ -64,11 +64,16 @@ def _scaled_rl_image(img_item: ResumeImage, max_w_in: float, max_h_in: float) ->
     return RLImage(buf, width=w_in * inch, height=h_in * inch)
 
 
-def export_pdf(resume: ResumeData) -> bytes:
+def export_pdf(resume: ResumeData, template: str = "executive") -> bytes:
     """Render an executive, ATS-parseable single-column PDF with optional embedded images."""
+    accent_hex = {"executive": "#1E3A8A", "modern": "#9F1239", "compact": "#0F172A"}.get(
+        template, "#1E3A8A"
+    )
+    accent = colors.HexColor(accent_hex)
+    is_compact = template == "compact"
     buffer = BytesIO()
     page_w, _ = letter
-    margin = 0.55 * inch
+    margin = (0.45 if is_compact else 0.55) * inch
     usable_w = page_w - 2 * margin
 
     doc = SimpleDocTemplate(
@@ -76,8 +81,8 @@ def export_pdf(resume: ResumeData) -> bytes:
         pagesize=letter,
         leftMargin=margin,
         rightMargin=margin,
-        topMargin=0.5 * inch,
-        bottomMargin=0.5 * inch,
+        topMargin=(0.42 if is_compact else 0.5) * inch,
+        bottomMargin=(0.42 if is_compact else 0.5) * inch,
     )
 
     base = getSampleStyleSheet()
@@ -104,10 +109,10 @@ def export_pdf(resume: ResumeData) -> bytes:
         "ResumeSection",
         parent=base["Heading2"],
         fontName="Helvetica-Bold",
-        fontSize=10.5,
-        leading=13,
-        textColor=NAVY,
-        spaceBefore=9,
+        fontSize=9.8 if is_compact else 10.5,
+        leading=12 if is_compact else 13,
+        textColor=accent,
+        spaceBefore=7 if is_compact else 9,
         spaceAfter=2,
     )
     item_left_style = ParagraphStyle(
@@ -195,7 +200,7 @@ def export_pdf(resume: ResumeData) -> bytes:
     else:
         story.extend(header_left)
 
-    story.append(HRFlowable(width="100%", thickness=1.2, color=NAVY, spaceBefore=2, spaceAfter=6))
+    story.append(HRFlowable(width="100%", thickness=1.2, color=accent, spaceBefore=2, spaceAfter=6))
 
     def section_block(title: str, first_element=None) -> None:
         heading = Paragraph(_escape_xml(title.upper()), section_style)
@@ -326,8 +331,13 @@ def export_pdf(resume: ResumeData) -> bytes:
     return buffer.getvalue()
 
 
-def export_docx(resume: ResumeData) -> bytes:
+def export_docx(resume: ResumeData, template: str = "executive") -> bytes:
     """Render an executive, ATS-safe DOCX document with optional embedded images."""
+    accent_rgb = {
+        "executive": RGBColor(30, 58, 138),
+        "modern": RGBColor(159, 18, 57),
+        "compact": RGBColor(15, 23, 42),
+    }.get(template, RGBColor(30, 58, 138))
     doc = Document()
     for section in doc.sections:
         section.top_margin = Inches(0.5)
@@ -375,7 +385,7 @@ def export_docx(resume: ResumeData) -> bytes:
         run = h.add_run(title.upper())
         run.bold = True
         run.font.size = Pt(10.5)
-        run.font.color.rgb = RGBColor(30, 58, 138)
+        run.font.color.rgb = accent_rgb
 
     def add_docx_images(placement: str) -> None:
         for img_item in resume.images:

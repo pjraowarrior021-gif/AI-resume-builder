@@ -6,14 +6,24 @@ from app.schemas.resume import (
     AnalyzeResponse,
     ChatEditRequest,
     ChatEditResponse,
+    CoverLetterRequest,
+    CoverLetterResponse,
     ExportRequest,
+    InterviewPrepRequest,
+    InterviewPrepResponse,
     TailoredResumeResult,
     TailorRequest,
 )
 from app.services.exporter import export_docx, export_pdf
 from app.services.llm_client import LLMClient, LLMConfigurationError, LLMInvocationError
 from app.services.parser import extract_text_from_file
-from app.services.pipeline import run_analyze_pipeline, run_chat_edit, run_tailor_pipeline
+from app.services.pipeline import (
+    run_analyze_pipeline,
+    run_chat_edit,
+    run_cover_letter,
+    run_interview_prep,
+    run_tailor_pipeline,
+)
 
 app = FastAPI(title="FolioPress Python AI & PDF Worker", version="3.0.0")
 
@@ -111,9 +121,47 @@ async def chat_edit(payload: ChatEditRequest) -> ChatEditResponse:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
+@app.post("/api/cover-letter", response_model=CoverLetterResponse)
+async def cover_letter(payload: CoverLetterRequest) -> CoverLetterResponse:
+    if not payload.jobDescription.strip():
+        raise HTTPException(status_code=400, detail="jobDescription must not be empty.")
+    try:
+        return await run_cover_letter(
+            resume=payload.resume,
+            job_description=payload.jobDescription,
+            preferences=payload.preferences,
+            llm_client=get_llm_client(),
+            provider=payload.llmProvider,
+            model=payload.llmModel,
+        )
+    except LLMConfigurationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except LLMInvocationError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/api/interview-prep", response_model=InterviewPrepResponse)
+async def interview_prep(payload: InterviewPrepRequest) -> InterviewPrepResponse:
+    if not payload.jobDescription.strip():
+        raise HTTPException(status_code=400, detail="jobDescription must not be empty.")
+    try:
+        return await run_interview_prep(
+            resume=payload.resume,
+            job_description=payload.jobDescription,
+            missing_keywords=payload.missingKeywords,
+            llm_client=get_llm_client(),
+            provider=payload.llmProvider,
+            model=payload.llmModel,
+        )
+    except LLMConfigurationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except LLMInvocationError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
 @app.post("/api/export/pdf")
 def download_pdf(payload: ExportRequest) -> Response:
-    pdf_bytes = export_pdf(payload.resume)
+    pdf_bytes = export_pdf(payload.resume, payload.template)
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
@@ -123,7 +171,7 @@ def download_pdf(payload: ExportRequest) -> Response:
 
 @app.post("/api/export/docx")
 def download_docx(payload: ExportRequest) -> Response:
-    docx_bytes = export_docx(payload.resume)
+    docx_bytes = export_docx(payload.resume, payload.template)
     return Response(
         content=docx_bytes,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",

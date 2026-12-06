@@ -152,3 +152,39 @@ class ChatEditResponse(BaseModel):
 
 class ExportRequest(BaseModel):
     resume: ResumeData
+    template: Literal["executive", "modern", "compact"] = "executive"
+
+
+class CoverLetterRequest(BaseModel):
+    resume: ResumeData
+    jobDescription: str
+    preferences: TailoringPreferences = Field(default_factory=TailoringPreferences)
+    llmProvider: str | None = None
+    llmModel: str | None = None
+
+
+class CoverLetterResponse(BaseModel):
+    subject: str
+    salutation: str
+    paragraphs: list[str]
+    closing: str
+    signature: str
+
+
+class InterviewQuestionItem(BaseModel):
+    category: Literal["technical", "behavioral", "gap-probe"]
+    question: str
+    whyAsked: str
+    talkingPoint: str
+
+
+class InterviewPrepRequest(BaseModel):
+    resume: ResumeData
+    jobDescription: str
+    missingKeywords: list[str] = Field(default_factory=list)
+    llmProvider: str | None = None
+    llmModel: str | None = None
+
+
+class InterviewPrepResponse(BaseModel):
+    questions: list[InterviewQuestionItem]
