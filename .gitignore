@@ -1,9 +1,7 @@
 .env
 .env.bak
-**/.venv/
 **/node_modules/
-**/__pycache__/
-**/.pytest_cache/
+backend-rs/target/
 frontend/dist/
 logs/
 .ha_pids.json
