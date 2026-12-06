@@ -163,7 +163,11 @@ export function ResumePreview({
       const nextIdx = idx + dir;
       if (idx < 0 || nextIdx < 0 || nextIdx >= prev.length) return prev;
       const copy = [...prev];
-      [copy[idx], copy[nextIdx]] = [copy[nextIdx], copy[idx]];
+      const currentItem = copy[idx];
+      const targetItem = copy[nextIdx];
+      if (!currentItem || !targetItem) return prev;
+      copy[idx] = targetItem;
+      copy[nextIdx] = currentItem;
       return copy;
     });
   };

@@ -36,7 +36,7 @@ TAILOR_SYSTEM = (
     "2. Record every meaningful edit in `changes` (section, itemId, before, after, rationale).\n"
     "3. Audit the final resume in `atsReport` (overallScore 0-100, pageEstimate 1-4, warnings[], sectionOrder[]).\n"
     "STRICT TRUTH RULE: Every role, company, date, degree, skill, and metric MUST come strictly from the provided resume, "
-    "user additions, or user answers—never invent numbers or experience. Preserve `images` metadata."
+    "user additions, or user answers: never invent numbers or experience. Preserve `images` metadata."
 )
 
 CHAT_EDIT_SYSTEM = (

@@ -41,7 +41,7 @@ export function ExecutiveBriefPanel({
               Executive Positioning &amp; Negotiation Brief
             </h2>
             <p className="text-xs text-[#52525B]">
-              Seniority calibration, leverage anchors, and 45-second recruiter screen hook
+              Seniority calibration, negotiation anchors, and 45-second recruiter screen hook
             </p>
           </div>
         </div>
@@ -76,7 +76,7 @@ export function ExecutiveBriefPanel({
       {!brief ? (
         <div className="mt-4 rounded-md border border-[#E5E0D8] bg-[#FAF8F5] p-4 text-xs text-[#52525B]">
           {hasResume
-            ? 'Click Generate Brief to calibrate your seniority band, extract negotiation leverage anchors, and draft your recruiter screen intro.'
+            ? 'Click Generate Brief to calibrate your seniority band, extract negotiation anchors, and draft your recruiter screen intro.'
             : 'Analyze a resume in Resume Studio first to unlock your Executive Positioning Brief.'}
         </div>
       ) : (
@@ -93,7 +93,7 @@ export function ExecutiveBriefPanel({
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="rounded-md border border-[#E5E0D8] p-3.5">
               <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#9F1239]">
-                Negotiation Leverage Anchors
+                Negotiation Anchors
               </h3>
               <ul className="mt-2 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[#18181B]">
                 {brief.leverageAnchors.map((item, idx) => (

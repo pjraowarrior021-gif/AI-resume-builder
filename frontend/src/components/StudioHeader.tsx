@@ -1,0 +1,161 @@
+import { Bookmark, SlidersHorizontal } from 'lucide-react';
+import type { ReactNode } from 'react';
+
+interface StudioHeaderProps {
+  workspaceMode: 'studio' | 'career';
+  onWorkspaceModeChange: (mode: 'studio' | 'career') => void;
+  hasResumeText: boolean;
+  hasGapAnalysis: boolean;
+  hasTailoredResume: boolean;
+  hasActiveResume: boolean;
+  savedCount: number;
+  showSaved: boolean;
+  showSettings: boolean;
+  onSaveVersion: () => void;
+  onToggleSaved: () => void;
+  onLoadSample: () => void;
+  onToggleSettings: () => void;
+  children?: ReactNode;
+}
+
+export function StudioHeader({
+  workspaceMode,
+  onWorkspaceModeChange,
+  hasResumeText,
+  hasGapAnalysis,
+  hasTailoredResume,
+  hasActiveResume,
+  savedCount,
+  showSaved,
+  showSettings,
+  onSaveVersion,
+  onToggleSaved,
+  onLoadSample,
+  onToggleSettings,
+  children,
+}: StudioHeaderProps) {
+  return (
+    <header className="sticky top-0 z-20 border-b border-[#E5E0D8] bg-[#FAF8F5]/95 backdrop-blur-sm">
+      <a
+        href="#workspace"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-md focus:bg-[#18181B] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
+      >
+        Skip to workspace
+      </a>
+
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-[#18181B] font-editorial text-lg font-bold text-[#FAF8F5]">
+              F
+            </div>
+            <div>
+              <h1 className="font-editorial text-lg font-bold tracking-tight text-[#18181B]">
+                FolioPress
+              </h1>
+              <p className="text-[11px] text-[#52525B]">
+                Resume Tailoring &amp; Print Studio
+              </p>
+            </div>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Primary workspace mode"
+            className="inline-flex items-center rounded-lg border border-[#E5E0D8] bg-[#F3F0EA] p-0.5"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={workspaceMode === 'studio'}
+              onClick={() => onWorkspaceModeChange('studio')}
+              className={`min-h-[36px] cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] ${
+                workspaceMode === 'studio'
+                  ? 'bg-white text-[#18181B] shadow-xs'
+                  : 'text-[#52525B] hover:text-[#18181B]'
+              }`}
+            >
+              Resume Studio
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={workspaceMode === 'career'}
+              onClick={() => onWorkspaceModeChange('career')}
+              className={`min-h-[36px] cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] ${
+                workspaceMode === 'career'
+                  ? 'bg-white text-[#18181B] shadow-xs'
+                  : 'text-[#52525B] hover:text-[#18181B]'
+              }`}
+            >
+              Career Suite
+            </button>
+          </div>
+
+          <ol
+            aria-label="Workflow progress"
+            className="hidden items-center gap-2 border-l border-[#E5E0D8] pl-4 text-xs xl:flex"
+          >
+            <li className={`font-semibold ${hasResumeText ? 'text-[#047857]' : 'text-[#18181B]'}`}>
+              1. Source &amp; JD
+            </li>
+            <li aria-hidden="true" className="text-[#71717A]">/</li>
+            <li
+              className={`font-semibold ${
+                hasTailoredResume
+                  ? 'text-[#047857]'
+                  : hasGapAnalysis
+                    ? 'text-[#9F1239]'
+                    : 'text-[#52525B]'
+              }`}
+            >
+              2. Tailor &amp; Coach
+            </li>
+            <li aria-hidden="true" className="text-[#71717A]">/</li>
+            <li className={`font-semibold ${hasActiveResume ? 'text-[#18181B]' : 'text-[#52525B]'}`}>
+              3. Print &amp; Apply
+            </li>
+          </ol>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onSaveVersion}
+            disabled={!hasActiveResume}
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D0C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-[36px]"
+          >
+            <Bookmark className="h-3.5 w-3.5 text-[#9F1239]" aria-hidden="true" />
+            Save Version
+          </button>
+          <button
+            type="button"
+            aria-expanded={showSaved}
+            onClick={onToggleSaved}
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D0C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] sm:min-h-[36px]"
+          >
+            Saved ({savedCount})
+          </button>
+          <button
+            type="button"
+            onClick={onLoadSample}
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D0C4] bg-[#FAF8F5] px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#F2EDE4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] sm:min-h-[36px]"
+          >
+            Load Sample Resume
+          </button>
+          <button
+            type="button"
+            aria-expanded={showSettings}
+            onClick={onToggleSettings}
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D0C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] sm:min-h-[36px]"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5 text-[#52525B]" aria-hidden="true" />
+            Model Settings
+          </button>
+        </div>
+      </div>
+
+      {children}
+    </header>
+  );
+}
