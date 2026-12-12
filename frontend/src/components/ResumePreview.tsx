@@ -36,16 +36,6 @@ type SectionKey =
   | 'certifications'
   | 'achievements';
 
-const DEFAULT_ORDER: SectionKey[] = [
-  'summary',
-  'experience',
-  'projects',
-  'skills',
-  'education',
-  'certifications',
-  'achievements',
-];
-
 function SectionImages({ resume, placement }: { resume: ResumeData; placement: ImagePlacement }) {
   const imgs = (resume.images ?? []).filter((i) => i.placement === placement && i.dataUrl);
   if (imgs.length === 0) return null;
@@ -82,7 +72,14 @@ export function ResumePreview({
   onUpdateResume,
   onLoadSample,
 }: ResumePreviewProps) {
-  const [sectionOrder, setSectionOrder] = useState<SectionKey[]>(DEFAULT_ORDER);
+  const [sectionOrder, setSectionOrder] = useState<SectionKey[]>(
+    () => getTemplateConfig(template).defaultSectionOrder,
+  );
+  const [lastTemplateId, setLastTemplateId] = useState<ResumeTemplate>(template);
+  if (template !== lastTemplateId) {
+    setLastTemplateId(template);
+    setSectionOrder(getTemplateConfig(template).defaultSectionOrder);
+  }
   const [zoom, setZoom] = useState<'fit' | 'full'>('full');
   const [inlineEdit, setInlineEdit] = useState(false);
   const [recruiterScan, setRecruiterScan] = useState(false);
@@ -201,7 +198,7 @@ export function ResumePreview({
     <div className="min-w-0 rounded-xl border border-[#DFDBD2] bg-[#EAE6DF] p-2.5 sm:p-5">
       {/* Paper Style Toolbar */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E5E0D8] bg-white px-2.5 py-2 sm:px-3">
-        <TemplateGalleryPicker template={template} onSelectTemplate={onTemplateChange} />
+        <TemplateGalleryPicker selectedId={template} onSelect={onTemplateChange} />
 
         <div className="flex flex-wrap items-center gap-2">
           <select
@@ -338,10 +335,13 @@ export function ResumePreview({
           {(() => {
             const layoutMode = templateSpec.layoutMode ?? 'single-column';
             const isDarkNoir = layoutMode === 'dark-noir';
-            const isDarkSidebar = layoutMode === 'dark-sidebar';
+            const isDarkSidebar = layoutMode === 'dark-sidebar' || layoutMode === 'diagonal-split';
             const isLeftSidebar = layoutMode === 'left-sidebar';
-            const isSidebarLayout = isDarkSidebar || isLeftSidebar;
+            const isRightSidebar = layoutMode === 'right-sidebar';
+            const isSidebarLayout = isDarkSidebar || isLeftSidebar || isRightSidebar;
             const isBannerLayout = layoutMode === 'banner-two-col';
+            const isSwissLayout = layoutMode === 'swiss-grid';
+            const isDiagonal = layoutMode === 'diagonal-split';
 
             const contactItems = [
               resume.contact.email,
@@ -352,6 +352,45 @@ export function ResumePreview({
             const avatar = (resume.images ?? []).find(
               (i) => i.placement === 'header_avatar' && i.dataUrl,
             );
+            const initials = (resume.contact.name || 'Candidate Name')
+              .split(/\s+/)
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((w) => w[0]?.toUpperCase() ?? '')
+              .join('') || 'CV';
+
+            const renderPhotoSlot = (sizeClass: string, onDark = false) => {
+              if (templateSpec.photoStyle === 'none' && !avatar) return null;
+              const shapeClass =
+                templateSpec.photoStyle === 'circle'
+                  ? 'rounded-full'
+                  : templateSpec.photoStyle === 'rounded-square'
+                    ? 'rounded-xl'
+                    : 'rounded-md';
+              if (avatar) {
+                return (
+                  <img
+                    src={avatar.dataUrl}
+                    alt={avatar.label || `${resume.contact.name || 'Candidate'} profile photo`}
+                    className={`${sizeClass} shrink-0 border-2 object-cover shadow-xs ${shapeClass}`}
+                    style={{ borderColor: onDark ? 'rgba(255,255,255,0.75)' : accentColor }}
+                  />
+                );
+              }
+              return (
+                <div
+                  aria-label="Profile initials badge"
+                  className={`${sizeClass} flex shrink-0 items-center justify-center border-2 text-lg font-bold tracking-wider shadow-xs ${shapeClass}`}
+                  style={{
+                    backgroundColor: onDark ? 'rgba(255,255,255,0.14)' : templateSpec.secondaryHex,
+                    borderColor: onDark ? 'rgba(255,255,255,0.65)' : accentColor,
+                    color: onDark ? '#FFFFFF' : accentColor,
+                  }}
+                >
+                  {initials}
+                </div>
+              );
+            };
 
             const isCenteredHeader = templateSpec.headerStyle === 'centered-serif';
             const isLeftSpineHeader = templateSpec.headerStyle === 'left-spine';
@@ -359,12 +398,8 @@ export function ResumePreview({
               templateSpec.headerStyle === 'boxed-top' ||
               templateSpec.headerStyle === 'split-band';
 
-            const sidebarKeys: SectionKey[] = [
-              'skills',
-              'education',
-              'certifications',
-              'achievements',
-            ];
+            const sidebarKeys: SectionKey[] =
+              templateSpec.sidebarSections ?? ['skills', 'education', 'certifications', 'achievements'];
             const sidebarOrder = sectionOrder.filter((k) => sidebarKeys.includes(k));
             const mainOrder = sectionOrder.filter((k) => !sidebarKeys.includes(k));
 
@@ -415,6 +450,38 @@ export function ResumePreview({
                 const isSolidRule = templateSpec.sectionDivider === 'solid-accent';
                 const isPill = templateSpec.sectionDivider === 'pill-label';
                 const isMinimal = templateSpec.sectionDivider === 'minimal-space';
+                const isRibbonBar = templateSpec.sectionDivider === 'ribbon-bar';
+
+                if (isRibbonBar) {
+                  return (
+                    <div
+                      className="group flex items-center justify-between rounded-[2px] px-2.5 py-1"
+                      style={{ backgroundColor: accentColor }}
+                    >
+                      <h3 className="text-[11px] font-bold uppercase tracking-wider text-white">
+                        {title}
+                      </h3>
+                      <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                        <button
+                          type="button"
+                          onClick={() => moveSection(key, -1)}
+                          aria-label={`Move ${title} up`}
+                          className="cursor-pointer rounded p-0.5 text-white/80 hover:bg-white/20 hover:text-white"
+                        >
+                          <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveSection(key, 1)}
+                          aria-label={`Move ${title} down`}
+                          className="cursor-pointer rounded p-0.5 text-white/80 hover:bg-white/20 hover:text-white"
+                        >
+                          <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                }
 
                 return (
                   <div
@@ -509,7 +576,26 @@ export function ResumePreview({
                     <SectionHeader title="Experience" />
                     <div className="mt-2 space-y-3">
                       {resume.experience.map((exp, idx) => (
-                        <div key={exp.id || idx}>
+                        <div
+                          key={exp.id || idx}
+                          className={
+                            templateSpec.timelineStyle === 'dots'
+                              ? 'relative border-l-2 pl-3'
+                              : undefined
+                          }
+                          style={
+                            templateSpec.timelineStyle === 'dots'
+                              ? { borderColor: accentColor }
+                              : undefined
+                          }
+                        >
+                          {templateSpec.timelineStyle === 'dots' && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute top-1 -left-[5px] h-2 w-2 rounded-full"
+                              style={{ backgroundColor: accentColor }}
+                            />
+                          )}
                           <div className="flex flex-wrap items-baseline justify-between gap-2">
                             <p className="text-xs font-bold text-[#18181B]">
                               {exp.role}
@@ -633,16 +719,96 @@ export function ResumePreview({
                 );
               }
               if (key === 'skills' && resume.skills.categories.length > 0) {
+                const skillStyle = templateSpec.skillStyle;
+                const flatItems = resume.skills.categories.flatMap((c) => c.items);
                 return (
                   <section key={key} className={gapClass}>
                     <SectionHeader title="Skills" />
-                    <div className="mt-1.5 space-y-1">
-                      {resume.skills.categories.map((cat, idx) => (
-                        <p key={idx} className="text-xs text-[#18181B]">
-                          <span className="font-semibold">{cat.name}:</span> {cat.items.join(', ')}
-                        </p>
-                      ))}
-                    </div>
+                    {skillStyle === 'pills' ? (
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {flatItems.map((item, idx) => (
+                          <span
+                            key={idx}
+                            className="rounded-full border px-2 py-0.5 text-[11px] font-medium"
+                            style={{
+                              borderColor: accentColor,
+                              backgroundColor: isDarkNoir ? 'rgba(255,255,255,0.08)' : templateSpec.secondaryHex,
+                              color: isDarkNoir ? '#FAFAFA' : '#18181B',
+                            }}
+                          >
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+                    ) : skillStyle === 'bars' ? (
+                      <div className="mt-1.5 space-y-1.5">
+                        {flatItems.slice(0, 8).map((item, idx) => {
+                          const pct = Math.max(68, 94 - idx * 4);
+                          return (
+                            <div key={idx} className="space-y-0.5">
+                              <div className="flex justify-between text-[11px] font-medium text-[#18181B]">
+                                <span>{item}</span>
+                              </div>
+                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E5E0D8]">
+                                <div
+                                  className="h-full rounded-full"
+                                  style={{ width: `${pct}%`, backgroundColor: accentColor }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : skillStyle === 'grid-2' || skillStyle === 'grid-3' ? (
+                      <div
+                        className={`mt-1.5 grid gap-2 ${
+                          skillStyle === 'grid-3' ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2'
+                        }`}
+                      >
+                        {resume.skills.categories.map((cat, idx) => (
+                          <div key={idx} className="text-xs text-[#18181B]">
+                            <p className="font-semibold" style={{ color: accentColor }}>
+                              {cat.name}
+                            </p>
+                            <ul className="mt-0.5 list-disc pl-3.5 text-[11px] text-[#3F3F46]">
+                              {cat.items.map((item, i) => (
+                                <li key={i}>{item}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                    ) : skillStyle === 'dots' ? (
+                      <div className="mt-1.5 space-y-1">
+                        {flatItems.slice(0, 8).map((item, idx) => {
+                          const filled = idx < 4 ? 5 : 4;
+                          return (
+                            <div key={idx} className="flex items-center justify-between text-xs text-[#18181B]">
+                              <span>{item}</span>
+                              <span className="flex gap-0.5" aria-hidden="true">
+                                {[1, 2, 3, 4, 5].map((d) => (
+                                  <span
+                                    key={d}
+                                    className="h-1.5 w-1.5 rounded-full"
+                                    style={{
+                                      backgroundColor: d <= filled ? accentColor : '#D4D4D8',
+                                    }}
+                                  />
+                                ))}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="mt-1.5 space-y-1">
+                        {resume.skills.categories.map((cat, idx) => (
+                          <p key={idx} className="text-xs text-[#18181B]">
+                            <span className="font-semibold">{cat.name}:</span> {cat.items.join(', ')}
+                          </p>
+                        ))}
+                      </div>
+                    )}
                   </section>
                 );
               }
@@ -715,24 +881,34 @@ export function ResumePreview({
                 `}</style>
 
                 {isSidebarLayout ? (
-                  <div className="grid min-h-[780px] grid-cols-1 md:grid-cols-[235px_1fr]">
+                  <div
+                    className={`relative grid min-h-[780px] grid-cols-1 ${
+                      isRightSidebar ? 'md:grid-cols-[1fr_235px]' : 'md:grid-cols-[235px_1fr]'
+                    }`}
+                  >
+                    {isDiagonal && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-0 left-0 z-10 h-20 w-20"
+                        style={{
+                          backgroundColor: accentColor,
+                          clipPath: 'polygon(0 0, 100% 0, 0 100%)',
+                        }}
+                      />
+                    )}
                     <aside
-                      className={`p-5 ${isDarkSidebar ? 'fp-dark-surface fp-dark-sidebar' : ''}`}
+                      className={`relative p-5 ${isRightSidebar ? 'md:order-2' : ''} ${
+                        isDarkSidebar ? 'fp-dark-surface fp-dark-sidebar' : ''
+                      }`}
                       style={{
                         backgroundColor:
                           templateSpec.sidebarHex ||
                           (isDarkSidebar ? accentColor : templateSpec.secondaryHex),
                       }}
                     >
-                      {avatar && (
+                      {(avatar || templateSpec.photoStyle !== 'none') && (
                         <div className="mb-4 flex justify-center">
-                          <img
-                            src={avatar.dataUrl}
-                            alt={avatar.label || `${resume.contact.name || 'Candidate'} profile photo`}
-                            width={88}
-                            height={88}
-                            className="h-22 w-22 rounded-full border-2 border-white/70 object-cover shadow-sm"
-                          />
+                          {renderPhotoSlot('h-22 w-22', isDarkSidebar)}
                         </div>
                       )}
                       {contactItems.length > 0 && (
@@ -760,7 +936,7 @@ export function ResumePreview({
                       {sidebarOrder.map((k) => renderSection(k))}
                     </aside>
 
-                    <div className={padClass}>
+                    <div className={`${padClass} ${isRightSidebar ? 'md:order-1' : ''}`}>
                       <header
                         className="border-b-2 pb-3"
                         style={{ borderColor: accentColor }}
@@ -795,15 +971,7 @@ export function ResumePreview({
                       className="flex flex-wrap items-center gap-4 px-6 py-5 text-white"
                       style={{ backgroundColor: templateSpec.sidebarHex || accentColor }}
                     >
-                      {avatar && (
-                        <img
-                          src={avatar.dataUrl}
-                          alt={avatar.label || `${resume.contact.name || 'Candidate'} profile photo`}
-                          width={76}
-                          height={76}
-                          className="h-19 w-19 shrink-0 rounded-full border-2 border-white/80 object-cover"
-                        />
-                      )}
+                      {renderPhotoSlot('h-19 w-19', true)}
                       <div className="min-w-0 flex-1">
                         {renderNameHeader(true, true)}
                         {resume.summary && (
@@ -828,23 +996,34 @@ export function ResumePreview({
                       </div>
                     </div>
                   </div>
-                ) : isDarkNoir ? (
+                ) : isSwissLayout ? (
                   <div className={padClass}>
+                    <header
+                      className="mb-3 rounded-md border-b-2 px-3 py-3"
+                      style={{
+                        borderColor: accentColor,
+                        backgroundColor: templateSpec.secondaryHex,
+                      }}
+                    >
+                      {renderNameHeader(false, false)}
+                    </header>
+                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                      <div>{sidebarOrder.map((k) => renderSection(k))}</div>
+                      <div>{mainOrder.map((k) => renderSection(k))}</div>
+                    </div>
+                    <SectionImages resume={resume} placement="footer" />
+                    <div className="mt-8 border-t border-dashed border-[#D6D0C4] pt-1.5 text-center text-[10px] font-medium uppercase tracking-widest text-[#71717A]">
+                      US Letter Page 1 Reference
+                    </div>
+                  </div>
+                ) : isDarkNoir ? (
+                  <div className={padClass} style={{ backgroundColor: templateSpec.sidebarHex || '#0D1117' }}>
                     <header
                       className="flex items-center justify-between gap-4 border-b-2 pb-3"
                       style={{ borderColor: accentColor }}
                     >
                       {renderNameHeader(false, false)}
-                      {avatar && (
-                        <img
-                          src={avatar.dataUrl}
-                          alt={avatar.label || `${resume.contact.name || 'Candidate'} profile photo`}
-                          width={68}
-                          height={68}
-                          className="h-17 w-17 shrink-0 rounded-full border-2 object-cover"
-                          style={{ borderColor: accentColor }}
-                        />
-                      )}
+                      {renderPhotoSlot('h-17 w-17', true)}
                     </header>
                     <div className="mt-2 grid grid-cols-1 gap-5 md:grid-cols-[225px_1fr]">
                       <aside className="rounded border border-white/15 bg-white/[0.03] p-3.5">
@@ -871,15 +1050,7 @@ export function ResumePreview({
                       }}
                     >
                       {renderNameHeader(false, false)}
-                      {avatar && (
-                        <img
-                          src={avatar.dataUrl}
-                          alt={avatar.label || `${resume.contact.name || 'Candidate'} profile photo`}
-                          width={68}
-                          height={68}
-                          className="h-17 w-17 shrink-0 rounded-md border border-[#E5E0D8] object-cover"
-                        />
-                      )}
+                      {renderPhotoSlot('h-17 w-17', false)}
                     </header>
 
                     {sectionOrder.map((k) => renderSection(k))}
