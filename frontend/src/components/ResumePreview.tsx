@@ -135,10 +135,10 @@ export function ResumePreview({
 
   const padClass =
     templateSpec.defaultDensity === 'compact' || density === 'compact'
-      ? 'p-5 sm:p-6'
+      ? 'p-4 sm:p-6'
       : density === 'airy'
-        ? 'p-7 sm:p-10'
-        : 'p-6 sm:p-8';
+        ? 'p-5 sm:p-10'
+        : 'p-4 sm:p-8';
 
   const gapClass =
     templateSpec.defaultDensity === 'compact' || density === 'compact'
@@ -198,9 +198,9 @@ export function ResumePreview({
   };
 
   return (
-    <div className="rounded-xl border border-[#DFDBD2] bg-[#EAE6DF] p-3 sm:p-5">
+    <div className="min-w-0 rounded-xl border border-[#DFDBD2] bg-[#EAE6DF] p-2.5 sm:p-5">
       {/* Paper Style Toolbar */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E5E0D8] bg-white px-3 py-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E5E0D8] bg-white px-2.5 py-2 sm:px-3">
         <TemplateGalleryPicker template={template} onSelectTemplate={onTemplateChange} />
 
         <div className="flex flex-wrap items-center gap-2">

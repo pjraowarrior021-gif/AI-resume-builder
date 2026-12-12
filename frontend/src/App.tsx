@@ -60,7 +60,7 @@ export function App() {
 
   return (
     <div
-      className={`min-h-screen transition-colors ${
+      className={`min-h-screen overflow-x-hidden transition-colors ${
         themeMode === 'dark' ? 'bg-[#09090B] text-[#18181B]' : 'bg-[#F3F0EA] text-[#18181B]'
       }`}
     >
@@ -221,9 +221,9 @@ export function App() {
               ))}
             </div>
 
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
               <div
-                className={`space-y-4 md:col-span-6 xl:col-span-4 ${
+                className={`min-w-0 space-y-4 md:col-span-6 xl:col-span-3 ${
                   ws.mobilePane === 'source' ? 'block' : 'hidden md:block'
                 }`}
               >
@@ -261,7 +261,7 @@ export function App() {
               </div>
 
               <div
-                className={`md:col-span-6 xl:col-span-3 ${
+                className={`min-w-0 md:col-span-6 xl:col-span-3 ${
                   ws.mobilePane === 'editor' ? 'block' : 'hidden md:block'
                 }`}
               >
@@ -274,7 +274,7 @@ export function App() {
               </div>
 
               <div
-                className={`space-y-4 md:col-span-12 xl:col-span-5 ${
+                className={`min-w-0 space-y-3 md:col-span-12 xl:col-span-6 ${
                   ws.mobilePane === 'preview' ? 'block' : 'hidden md:block'
                 }`}
               >

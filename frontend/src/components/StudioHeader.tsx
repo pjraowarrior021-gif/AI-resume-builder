@@ -39,7 +39,7 @@ export function StudioHeader({
   children,
 }: StudioHeaderProps) {
   return (
-    <header className="sticky top-0 z-20 border-b border-[#E5E0D8] bg-[#FAF8F5]/95 backdrop-blur-sm">
+    <header className="border-b border-[#E5E0D8] bg-[#FAF8F5]/95 backdrop-blur-sm md:sticky md:top-0 md:z-20">
       <a
         href="#workspace"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-md focus:bg-[#18181B] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"

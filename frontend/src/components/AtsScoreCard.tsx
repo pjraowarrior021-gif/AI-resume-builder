@@ -41,7 +41,7 @@ export function AtsScoreCard({
   onApplyBulletRewrite,
   onWeaveKeyword,
 }: AtsScoreCardProps) {
-  const [showAuditDetails, setShowAuditDetails] = useState(true);
+  const [showAuditDetails, setShowAuditDetails] = useState(false);
   const [activeIssueKey, setActiveIssueKey] = useState<string | null>(null);
   const [isRewriting, setIsRewriting] = useState(false);
   const [rewriteResult, setRewriteResult] = useState<BulletRewriteResponse | null>(null);
@@ -134,9 +134,9 @@ export function AtsScoreCard({
           <button
             type="button"
             onClick={() => setShowAuditDetails((prev) => !prev)}
-            className="min-h-[36px] cursor-pointer rounded-md border border-[#E5E0D8] bg-[#FAF8F5] px-2.5 py-1 text-xs font-medium text-[#18181B] transition hover:border-[#18181B]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239]"
+            className="min-h-[36px] cursor-pointer rounded-md border border-[#E5E0D8] bg-[#FAF8F5] px-2.5 py-1 text-xs font-semibold text-[#18181B] transition hover:border-[#9F1239] hover:text-[#9F1239] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239]"
           >
-            {showAuditDetails ? 'Hide Audit' : 'Show Audit'}
+            {showAuditDetails ? 'Hide Audit' : 'Inspect Audit & AI Fixes'}
           </button>
         </div>
       </div>
