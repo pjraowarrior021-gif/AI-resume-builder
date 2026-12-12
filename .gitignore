@@ -8,3 +8,6 @@ backend-rs/target/
 frontend/dist/
 logs/
 .ha_pids.json
+.netlify/
+_netlify_*/
+*.tsbuildinfo
