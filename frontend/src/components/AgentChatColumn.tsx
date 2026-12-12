@@ -35,7 +35,7 @@ export function AgentChatColumn({
   return (
     <section
       aria-label="Ask Editor to Add or Revise Resume Content"
-      className="flex h-full min-h-[520px] flex-col rounded-lg border border-[#E5E0D8] bg-white"
+      className="flex flex-col rounded-lg border border-[#E5E0D8] bg-white md:sticky md:top-20 md:max-h-[calc(100vh-6rem)]"
     >
       <div className="border-b border-[#E5E0D8] px-4 py-3">
         <div className="flex items-center gap-2.5">
@@ -51,7 +51,7 @@ export function AgentChatColumn({
         </div>
       </div>
 
-      <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
+      <div className="space-y-3 overflow-y-auto p-4" aria-live="polite">
         {messages.length === 0 ? (
           <div className="space-y-3">
             <p className="rounded-md border border-[#E5E0D8] bg-[#FAF8F5] p-3 text-xs leading-relaxed text-[#52525B]">
