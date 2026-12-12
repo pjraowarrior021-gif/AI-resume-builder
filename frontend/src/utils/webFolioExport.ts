@@ -1,11 +1,5 @@
+import { getTemplateConfig } from '../constants/templateRegistry';
 import type { ResumeData, ResumeFontStyle, ResumeTemplate } from '../types/resume';
-
-const ACCENT_MAP: Record<ResumeTemplate, string> = {
-  executive: '#1E3A8A',
-  modern: '#9F1239',
-  emerald: '#065F46',
-  compact: '#0F172A',
-};
 
 function escapeHtml(value: string): string {
   return value
@@ -21,7 +15,8 @@ export function downloadWebFolioHtml(
   template: ResumeTemplate,
   fontStyle: ResumeFontStyle,
 ): void {
-  const accent = ACCENT_MAP[template] ?? '#1E3A8A';
+  const spec = getTemplateConfig(template);
+  const accent = spec.accentHex;
   const headingFont =
     fontStyle === 'modern'
       ? "'Inter', system-ui, -apple-system, sans-serif"

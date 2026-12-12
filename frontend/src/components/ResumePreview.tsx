@@ -1,7 +1,9 @@
 import { ArrowDown, ArrowUp, Check, Eye, Globe, Pencil, Sparkles, ZoomIn, ZoomOut } from 'lucide-react';
 import { useState } from 'react';
 import { rewriteBullet, rewriteSummary } from '../api/client';
+import { getTemplateConfig } from '../constants/templateRegistry';
 import { downloadWebFolioHtml } from '../utils/webFolioExport';
+import { TemplateGalleryPicker } from './TemplateGalleryPicker';
 import type {
   BulletRewriteResponse,
   ImagePlacement,
@@ -24,13 +26,6 @@ interface ResumePreviewProps {
   onUpdateResume?: (next: ResumeData) => void;
   onLoadSample?: () => void;
 }
-
-const TEMPLATE_SWATCHES: { id: ResumeTemplate; label: string; color: string }[] = [
-  { id: 'executive', label: 'Executive Navy', color: '#1E3A8A' },
-  { id: 'modern', label: 'Editorial Crimson', color: '#9F1239' },
-  { id: 'emerald', label: 'Strategy Emerald', color: '#065F46' },
-  { id: 'compact', label: 'Nordic Slate', color: '#0F172A' },
-];
 
 type SectionKey =
   | 'summary'
@@ -135,18 +130,18 @@ export function ResumePreview({
     }
   };
 
-  const accentColor =
-    TEMPLATE_SWATCHES.find((s) => s.id === template)?.color ?? '#1E3A8A';
+  const templateSpec = getTemplateConfig(template);
+  const accentColor = templateSpec.accentHex;
 
   const padClass =
-    template === 'compact' || density === 'compact'
+    templateSpec.defaultDensity === 'compact' || density === 'compact'
       ? 'p-5 sm:p-6'
       : density === 'airy'
         ? 'p-7 sm:p-10'
         : 'p-6 sm:p-8';
 
   const gapClass =
-    template === 'compact' || density === 'compact'
+    templateSpec.defaultDensity === 'compact' || density === 'compact'
       ? 'mt-3'
       : density === 'airy'
         ? 'mt-5'
@@ -206,33 +201,7 @@ export function ResumePreview({
     <div className="rounded-xl border border-[#DFDBD2] bg-[#EAE6DF] p-3 sm:p-5">
       {/* Paper Style Toolbar */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E5E0D8] bg-white px-3 py-2">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Resume color templates">
-          {TEMPLATE_SWATCHES.map((sw) => {
-            const active = template === sw.id;
-            return (
-              <button
-                key={sw.id}
-                type="button"
-                onClick={() => onTemplateChange(sw.id)}
-                title={sw.label}
-                aria-label={`Select ${sw.label} template`}
-                aria-pressed={active}
-                className={`inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-semibold transition ${
-                  active
-                    ? 'border-[#18181B] bg-[#FAF8F5] text-[#18181B]'
-                    : 'border-[#E5E0D8] bg-white text-[#52525B] hover:text-[#18181B]'
-                }`}
-              >
-                <span
-                  className="h-2.5 w-2.5 rounded-full"
-                  style={{ backgroundColor: sw.color }}
-                  aria-hidden="true"
-                />
-                <span className="hidden sm:inline">{sw.label.split(' ')[1]}</span>
-              </button>
-            );
-          })}
-        </div>
+        <TemplateGalleryPicker template={template} onSelectTemplate={onTemplateChange} />
 
         <div className="flex flex-wrap items-center gap-2">
           <select
@@ -381,10 +350,25 @@ export function ResumePreview({
                 (i) => i.placement === 'header_avatar' && i.dataUrl,
               );
 
+              const isCenteredHeader = templateSpec.headerStyle === 'centered-serif';
+              const isLeftSpineHeader = templateSpec.headerStyle === 'left-spine';
+              const isTintedHeader =
+                templateSpec.headerStyle === 'boxed-top' ||
+                templateSpec.headerStyle === 'split-band';
+
               return (
                 <header
-                  className="flex items-center justify-between gap-4 border-b-2 pb-3"
-                  style={{ borderColor: accentColor }}
+                  className={`flex items-center justify-between gap-4 pb-3 ${
+                    isLeftSpineHeader
+                      ? 'border-l-4 pl-3'
+                      : 'border-b-2'
+                  } ${isTintedHeader ? 'rounded-md px-3 pt-3' : ''} ${
+                    isCenteredHeader && !avatar ? 'text-center' : ''
+                  }`}
+                  style={{
+                    borderColor: accentColor,
+                    backgroundColor: isTintedHeader ? templateSpec.secondaryHex : undefined,
+                  }}
                 >
                   <div className="min-w-0 flex-1">
                     {inlineEdit ? (
@@ -420,14 +404,33 @@ export function ResumePreview({
             })()}
 
             {sectionOrder.map((key) => {
-              const SectionHeader = ({ title }: { title: string }) => (
-                <div className="group flex items-center justify-between border-b border-[#E5E0D8] pb-0.5">
-                  <h3
-                    className="text-[11px] font-bold uppercase tracking-wider"
-                    style={{ color: accentColor }}
+              const SectionHeader = ({ title }: { title: string }) => {
+                const isSolidRule = templateSpec.sectionDivider === 'solid-accent';
+                const isPill = templateSpec.sectionDivider === 'pill-label';
+                const isMinimal = templateSpec.sectionDivider === 'minimal-space';
+
+                return (
+                  <div
+                    className={`group flex items-center justify-between pb-0.5 ${
+                      isMinimal ? '' : 'border-b'
+                    }`}
+                    style={
+                      isMinimal
+                        ? undefined
+                        : { borderColor: isSolidRule ? accentColor : '#E5E0D8' }
+                    }
                   >
-                    {title}
-                  </h3>
+                    <h3
+                      className={`text-[11px] font-bold uppercase tracking-wider ${
+                        isPill ? 'rounded px-2 py-0.5' : ''
+                      }`}
+                      style={{
+                        color: accentColor,
+                        backgroundColor: isPill ? templateSpec.secondaryHex : undefined,
+                      }}
+                    >
+                      {title}
+                    </h3>
                   <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                     <button
                       type="button"
@@ -447,7 +450,8 @@ export function ResumePreview({
                     </button>
                   </div>
                 </div>
-              );
+                );
+              };
 
               if (key === 'summary' && resume.summary) {
                 return (

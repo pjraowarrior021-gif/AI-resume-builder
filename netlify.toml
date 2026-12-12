@@ -1,0 +1,11 @@
+[build]
+  command = "echo 'Deploying prebuilt FolioPress static assets + Netlify Functions'"
+  publish = "public"
+
+[functions]
+  directory = "netlify/functions"
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api"
+  status = 200

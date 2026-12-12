@@ -19,6 +19,7 @@ from reportlab.platypus import (
     TableStyle,
 )
 from app.schemas.resume import ResumeData, ResumeImage
+from app.services.template_registry import get_template_spec
 
 NAVY = colors.HexColor("#1E3A8A")
 INK = colors.HexColor("#0F172A")
@@ -71,15 +72,10 @@ def export_pdf(
     font_style: str = "editorial",
 ) -> bytes:
     """Render an executive, ATS-parseable single-column PDF with optional embedded images."""
-    accent_hex = {
-        "executive": "#1E3A8A",
-        "modern": "#9F1239",
-        "compact": "#0F172A",
-        "emerald": "#065F46",
-    }.get(template, "#1E3A8A")
-    accent = colors.HexColor(accent_hex)
-    is_compact = template == "compact" or density == "compact"
-    is_airy = density == "airy" and template != "compact"
+    spec = get_template_spec(template)
+    accent = colors.HexColor(spec.accent_hex)
+    is_compact = spec.default_density == "compact" or density == "compact"
+    is_airy = density == "airy" and spec.default_density != "compact"
     head_font = "Times-Bold" if font_style in ("editorial", "classic") else "Helvetica-Bold"
     body_font = "Times-Roman" if font_style == "classic" else "Helvetica"
     body_bold = "Times-Bold" if font_style == "classic" else "Helvetica-Bold"
@@ -350,12 +346,8 @@ def export_docx(
     font_style: str = "editorial",
 ) -> bytes:
     """Render an executive, ATS-safe DOCX document with optional embedded images."""
-    accent_rgb = {
-        "executive": RGBColor(30, 58, 138),
-        "modern": RGBColor(159, 18, 57),
-        "compact": RGBColor(15, 23, 42),
-        "emerald": RGBColor(6, 95, 70),
-    }.get(template, RGBColor(30, 58, 138))
+    spec = get_template_spec(template)
+    accent_rgb = RGBColor.from_string(spec.accent_hex.lstrip("#"))
     doc = Document()
     for section in doc.sections:
         section.top_margin = Inches(0.5)

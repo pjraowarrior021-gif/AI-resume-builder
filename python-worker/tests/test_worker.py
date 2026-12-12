@@ -15,6 +15,7 @@ from app.schemas.resume import (
 )
 from app.services.exporter import export_docx, export_pdf
 from app.services.parser import extract_text_from_file
+from app.services.template_registry import ALL_TEMPLATE_IDS
 
 
 def _sample_resume() -> ResumeData:
@@ -102,3 +103,13 @@ def test_rewrite_bullet_and_summary_mocked(monkeypatch) -> None:
     )
     assert res_e.status_code == 200
     assert res_e.json()["seniorityBand"] == "Senior Engineer"
+
+
+def test_all_32_templates_export_pdf_and_docx() -> None:
+    assert len(ALL_TEMPLATE_IDS) >= 32
+    resume = _sample_resume()
+    for tpl in ALL_TEMPLATE_IDS:
+        pdf_bytes = export_pdf(resume, template=tpl)
+        assert pdf_bytes.startswith(b"%PDF")
+        docx_bytes = export_docx(resume, template=tpl)
+        assert len(docx_bytes) > 1000

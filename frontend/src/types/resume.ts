@@ -131,7 +131,39 @@ export interface ChatMessage {
   editCount?: number;
 }
 
-export type ResumeTemplate = 'executive' | 'modern' | 'compact' | 'emerald';
+export type ResumeTemplate =
+  | 'executive'
+  | 'boardroom-charcoal'
+  | 'wallstreet-serif'
+  | 'managing-partner'
+  | 'capital-gold'
+  | 'diplomat-slate'
+  | 'silicon-minimal'
+  | 'systems-mono'
+  | 'staff-architect'
+  | 'cloud-cobalt'
+  | 'devtools-slate'
+  | 'kernel-clean'
+  | 'academic-cv'
+  | 'latex-classic'
+  | 'fellowship-serif'
+  | 'oxford-folio'
+  | 'lab-monograph'
+  | 'modern'
+  | 'atelier-sidebar'
+  | 'swiss-grid'
+  | 'monocle-ink'
+  | 'terracotta-press'
+  | 'gallery-minimal'
+  | 'emerald'
+  | 'mckinsey-crisp'
+  | 'bcg-clean'
+  | 'product-lead'
+  | 'venture-ink'
+  | 'compact'
+  | 'one-page-dense'
+  | 'federal-structured'
+  | 'clinical-clean';
 export type ResumeDensity = 'airy' | 'balanced' | 'compact';
 export type ResumeFontStyle = 'editorial' | 'modern' | 'classic';
 
