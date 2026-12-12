@@ -248,7 +248,7 @@ function applyOfflineChatEdit(currentResume, instruction) {
 
   if (lower.includes('project')) {
     const body = text.replace(/^add\s+(a\s+)?(new\s+)?project\s*:?\s*/i, '').trim() || text;
-    const [rawTitle, rawRest] = body.split(/\s+using\s+|\s+with\s+|\s*-\s*/i, 2);
+    const [rawTitle, rawRest] = body.split(/\s+using\s+|\s+with\s+|\s+-\s+/i, 2);
     const tech = rawRest
       ? rawRest.split(/,|and/).map((s) => s.trim().replace(/\.$/, '')).filter(Boolean)
       : [];
