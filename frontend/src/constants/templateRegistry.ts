@@ -38,6 +38,14 @@ export type LayoutMode =
 export type PhotoStyle = 'none' | 'circle' | 'square' | 'rounded-square';
 export type SkillStyle = 'list' | 'pills' | 'bars' | 'grid-2' | 'grid-3' | 'dots';
 export type TimelineStyle = 'clean' | 'dots';
+export type AccentPattern =
+  | 'none'
+  | 'diagonal-fold'
+  | 'dot-matrix'
+  | 'corner-brackets'
+  | 'double-border'
+  | 'blueprint-grid'
+  | 'top-wave';
 
 export type SectionKey =
   | 'summary'
@@ -55,6 +63,9 @@ export interface TemplateConfig {
   accentHex: string;
   secondaryHex: string;
   sidebarHex?: string;
+  paperTint?: string;
+  accentPattern?: AccentPattern;
+  showKpiStrip?: boolean;
   layoutMode: LayoutMode;
   headerStyle: HeaderStyle;
   sectionDivider: SectionDivider;
@@ -87,6 +98,8 @@ export const TEMPLATE_REGISTRY: TemplateConfig[] = [
     accentHex: '#0F766E',
     secondaryHex: '#F0FDFA',
     sidebarHex: '#164E63',
+    accentPattern: 'dot-matrix',
+    showKpiStrip: true,
     layoutMode: 'dark-sidebar',
     headerStyle: 'classic-rule',
     sectionDivider: 'solid-accent',
@@ -167,6 +180,8 @@ export const TEMPLATE_REGISTRY: TemplateConfig[] = [
     accentHex: '#D97706',
     secondaryHex: '#FFFBEB',
     sidebarHex: '#27272A',
+    accentPattern: 'diagonal-fold',
+    showKpiStrip: true,
     layoutMode: 'diagonal-split',
     headerStyle: 'left-spine',
     sectionDivider: 'solid-accent',
@@ -187,6 +202,8 @@ export const TEMPLATE_REGISTRY: TemplateConfig[] = [
     accentHex: '#78350F',
     secondaryHex: '#F5EFE6',
     sidebarHex: '#F5EFE6',
+    paperTint: '#FFFDF9',
+    accentPattern: 'double-border',
     layoutMode: 'left-sidebar',
     headerStyle: 'classic-rule',
     sectionDivider: 'hairline',
@@ -229,6 +246,8 @@ export const TEMPLATE_REGISTRY: TemplateConfig[] = [
     accentHex: '#1D4ED8',
     secondaryHex: '#EFF6FF',
     sidebarHex: '#2563EB',
+    accentPattern: 'top-wave',
+    showKpiStrip: true,
     layoutMode: 'banner-two-col',
     headerStyle: 'boxed-top',
     sectionDivider: 'solid-accent',
@@ -331,6 +350,8 @@ export const TEMPLATE_REGISTRY: TemplateConfig[] = [
     accentHex: '#10B981',
     secondaryHex: '#064E3B',
     sidebarHex: '#0D1117',
+    accentPattern: 'blueprint-grid',
+    showKpiStrip: true,
     layoutMode: 'dark-noir',
     headerStyle: 'monochrome-bold',
     sectionDivider: 'pill-label',
@@ -412,6 +433,9 @@ export const TEMPLATE_REGISTRY: TemplateConfig[] = [
     category: 'Executive & Ribbon',
     accentHex: '#1E3A8A',
     secondaryHex: '#EFF6FF',
+    paperTint: '#FFFFFF',
+    accentPattern: 'double-border',
+    showKpiStrip: true,
     layoutMode: 'single-column',
     headerStyle: 'centered-serif',
     sectionDivider: 'solid-accent',
@@ -560,6 +584,8 @@ export const TEMPLATE_REGISTRY: TemplateConfig[] = [
     category: 'Tech & Swiss Grid',
     accentHex: '#0F766E',
     secondaryHex: '#F0FDFA',
+    accentPattern: 'blueprint-grid',
+    showKpiStrip: true,
     layoutMode: 'single-column',
     headerStyle: 'left-spine',
     sectionDivider: 'solid-accent',
@@ -618,6 +644,8 @@ export const TEMPLATE_REGISTRY: TemplateConfig[] = [
     category: 'Academic & Editorial',
     accentHex: '#9F1239',
     secondaryHex: '#FFF1F2',
+    paperTint: '#FFFDFB',
+    accentPattern: 'corner-brackets',
     layoutMode: 'single-column',
     headerStyle: 'classic-rule',
     sectionDivider: 'hairline',
@@ -636,6 +664,8 @@ export const TEMPLATE_REGISTRY: TemplateConfig[] = [
     category: 'Academic & Editorial',
     accentHex: '#047857',
     secondaryHex: '#ECFDF5',
+    accentPattern: 'top-wave',
+    showKpiStrip: true,
     layoutMode: 'single-column',
     headerStyle: 'left-spine',
     sectionDivider: 'pill-label',

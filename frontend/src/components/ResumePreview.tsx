@@ -445,6 +445,101 @@ export function ResumePreview({
               </div>
             );
 
+            const renderImpactStrip = () => {
+              if (!templateSpec.showKpiStrip) return null;
+              const allBullets = [
+                ...resume.experience.flatMap((e) => e.bullets),
+                ...resume.projects.flatMap((p) => p.bullets),
+                ...resume.achievements,
+              ];
+              const metrics: { value: string; label: string }[] = [];
+              const metricRegex = /(\$?\d+(?:[.,]\d+)?(?:\+|%|x|ms|s|k|M|B)?)/;
+              for (const b of allBullets) {
+                if (metrics.length >= 3) break;
+                const match = b.match(metricRegex);
+                if (!match?.[1]) continue;
+                const val = match[1];
+                if (val.length < 2 && !/%|\+|x|\$/.test(b)) continue;
+                const words = b
+                  .replace(val, '')
+                  .replace(/[^a-zA-Z\s]/g, ' ')
+                  .trim()
+                  .split(/\s+/)
+                  .filter((w) => w.length > 2)
+                  .slice(0, 3)
+                  .join(' ');
+                metrics.push({ value: val, label: words || 'Measured Impact' });
+              }
+              if (metrics.length === 0) return null;
+              return (
+                <div className="mt-3 mb-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {metrics.map((m, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded border px-2.5 py-1.5"
+                      style={{
+                        borderColor: isDarkNoir ? 'rgba(255,255,255,0.16)' : '#E5E0D8',
+                        backgroundColor: isDarkNoir ? 'rgba(255,255,255,0.04)' : templateSpec.secondaryHex,
+                      }}
+                    >
+                      <p
+                        className="text-sm font-bold tabular-nums leading-tight"
+                        style={{ color: accentColor }}
+                      >
+                        {m.value}
+                      </p>
+                      <p
+                        className={`truncate text-[10px] font-medium uppercase tracking-wide ${
+                          isDarkNoir ? 'text-[#D4D4D8]' : 'text-[#52525B]'
+                        }`}
+                      >
+                        {m.label}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              );
+            };
+
+            const renderPatternOverlay = () => {
+              const pat = templateSpec.accentPattern;
+              if (!pat || pat === 'none') return null;
+              if (pat === 'corner-brackets') {
+                return (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-2 rounded border border-dashed opacity-25"
+                    style={{ borderColor: accentColor }}
+                  />
+                );
+              }
+              if (pat === 'double-border') {
+                return (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-1.5 rounded border opacity-20"
+                    style={{ borderColor: accentColor }}
+                  />
+                );
+              }
+              if (pat === 'dot-matrix') {
+                return (
+                  <svg
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-2 right-2 h-14 w-14 opacity-20"
+                    viewBox="0 0 40 40"
+                  >
+                    {[0, 10, 20, 30].flatMap((x) =>
+                      [0, 10, 20, 30].map((y) => (
+                        <circle key={`${x}-${y}`} cx={x + 5} cy={y + 5} r="1.4" fill={accentColor} />
+                      )),
+                    )}
+                  </svg>
+                );
+              }
+              return null;
+            };
+
             const renderSection = (key: SectionKey) => {
               const SectionHeader = ({ title }: { title: string }) => {
                 const isSolidRule = templateSpec.sectionDivider === 'solid-accent';
@@ -864,12 +959,18 @@ export function ResumePreview({
             return (
               <article
                 aria-label="Formatted resume preview"
-                className={`mx-auto min-h-[780px] max-w-[760px] overflow-hidden rounded border shadow-[0_14px_38px_-12px_rgba(24,24,27,0.16)] ${
+                className={`relative mx-auto min-h-[780px] max-w-[760px] overflow-hidden rounded border shadow-[0_14px_38px_-12px_rgba(24,24,27,0.16)] ${
                   isDarkNoir
                     ? 'fp-dark-surface border-[#27272A] bg-[#0D1117] text-[#FAFAFA]'
                     : 'border-[#DFDBD2] bg-white text-[#18181B]'
                 } ${isSidebarLayout || isBannerLayout ? '' : padClass} ${bodyFontClass}`}
+                style={
+                  !isDarkNoir && templateSpec.paperTint
+                    ? { backgroundColor: templateSpec.paperTint }
+                    : undefined
+                }
               >
+                {renderPatternOverlay()}
                 <style>{`
                   .fp-dark-surface { color: #FAFAFA; }
                   .fp-dark-surface .text-\\[\\#18181B\\] { color: #FAFAFA !important; }
@@ -958,6 +1059,7 @@ export function ResumePreview({
                           </h2>
                         )}
                       </header>
+                      {renderImpactStrip()}
                       {mainOrder.map((k) => renderSection(k))}
                       <SectionImages resume={resume} placement="footer" />
                       <div className="mt-8 border-t border-dashed border-[#D6D0C4] pt-1.5 text-center text-[10px] font-medium uppercase tracking-widest text-[#71717A]">
@@ -968,8 +1070,13 @@ export function ResumePreview({
                 ) : isBannerLayout ? (
                   <div>
                     <header
-                      className="flex flex-wrap items-center gap-4 px-6 py-5 text-white"
-                      style={{ backgroundColor: templateSpec.sidebarHex || accentColor }}
+                      className="relative flex flex-wrap items-center gap-4 overflow-hidden px-6 py-5 text-white"
+                      style={{
+                        backgroundColor: templateSpec.sidebarHex || accentColor,
+                        backgroundImage: 'linear-gradient(120deg, rgba(255,255,255,0.08), rgba(0,0,0,0.14)), url(/templates/banner-geo-light.jpg)',
+                        backgroundBlendMode: 'overlay',
+                        backgroundSize: 'cover',
+                      }}
                     >
                       {renderPhotoSlot('h-19 w-19', true)}
                       <div className="min-w-0 flex-1">
@@ -989,6 +1096,7 @@ export function ResumePreview({
                         {sidebarOrder.map((k) => renderSection(k))}
                       </aside>
                       <div>
+                        {renderImpactStrip()}
                         {mainOrder
                           .filter((k) => k !== 'summary')
                           .map((k) => renderSection(k))}
@@ -1017,7 +1125,15 @@ export function ResumePreview({
                     </div>
                   </div>
                 ) : isDarkNoir ? (
-                  <div className={padClass} style={{ backgroundColor: templateSpec.sidebarHex || '#0D1117' }}>
+                  <div
+                    className={padClass}
+                    style={{
+                      backgroundColor: templateSpec.sidebarHex || '#0D1117',
+                      backgroundImage: 'linear-gradient(to bottom, rgba(13,17,23,0.88), rgba(13,17,23,0.97)), url(/templates/noir-mesh-dark.jpg)',
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'top center',
+                    }}
+                  >
                     <header
                       className="flex items-center justify-between gap-4 border-b-2 pb-3"
                       style={{ borderColor: accentColor }}
@@ -1025,6 +1141,7 @@ export function ResumePreview({
                       {renderNameHeader(false, false)}
                       {renderPhotoSlot('h-17 w-17', true)}
                     </header>
+                    {renderImpactStrip()}
                     <div className="mt-2 grid grid-cols-1 gap-5 md:grid-cols-[225px_1fr]">
                       <aside className="rounded border border-white/15 bg-white/[0.03] p-3.5">
                         {sidebarOrder.map((k) => renderSection(k))}
@@ -1053,6 +1170,7 @@ export function ResumePreview({
                       {renderPhotoSlot('h-17 w-17', false)}
                     </header>
 
+                    {renderImpactStrip()}
                     {sectionOrder.map((k) => renderSection(k))}
 
                     <SectionImages resume={resume} placement="footer" />
