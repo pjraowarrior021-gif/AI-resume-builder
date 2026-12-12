@@ -23,6 +23,13 @@ export type SectionDivider =
   | 'uppercase-rule'
   | 'minimal-space';
 
+export type LayoutMode =
+  | 'single-column'
+  | 'dark-sidebar'
+  | 'left-sidebar'
+  | 'banner-two-col'
+  | 'dark-noir';
+
 export interface TemplateConfig {
   id: ResumeTemplate;
   name: string;
@@ -31,9 +38,11 @@ export interface TemplateConfig {
   secondaryHex: string;
   headerStyle: HeaderStyle;
   sectionDivider: SectionDivider;
+  layoutMode?: LayoutMode;
+  sidebarHex?: string;
   defaultFont: ResumeFontStyle;
   defaultDensity: ResumeDensity;
-  atsSafe: true;
+  atsSafe: boolean;
 }
 
 export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
@@ -48,10 +57,10 @@ export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
 export const QUICK_FAVORITE_IDS: ResumeTemplate[] = [
   'executive',
   'modern',
+  'teal-sidebar-pro',
+  'azure-banner-split',
+  'obsidian-emerald-noir',
   'silicon-minimal',
-  'academic-cv',
-  'emerald',
-  'swiss-grid',
 ];
 
 export const TEMPLATE_REGISTRY: readonly TemplateConfig[] = [
@@ -449,6 +458,120 @@ export const TEMPLATE_REGISTRY: readonly TemplateConfig[] = [
     defaultFont: 'modern',
     defaultDensity: 'compact',
     atsSafe: true,
+  },
+
+  // Visual Split, Banner & Noir Layouts (8)
+  {
+    id: 'teal-sidebar-pro',
+    name: 'Teal Studio Sidebar',
+    category: 'Editorial & Creative',
+    accentHex: '#0F5C63',
+    secondaryHex: '#F0FDFA',
+    headerStyle: 'classic-rule',
+    sectionDivider: 'solid-accent',
+    layoutMode: 'dark-sidebar',
+    sidebarHex: '#0F5C63',
+    defaultFont: 'modern',
+    defaultDensity: 'balanced',
+    atsSafe: true,
+  },
+  {
+    id: 'cobalt-sidebar',
+    name: 'Cobalt Split',
+    category: 'Tech & Engineering',
+    accentHex: '#0369A1',
+    secondaryHex: '#F0F9FF',
+    headerStyle: 'classic-rule',
+    sectionDivider: 'uppercase-rule',
+    layoutMode: 'dark-sidebar',
+    sidebarHex: '#0369A1',
+    defaultFont: 'modern',
+    defaultDensity: 'balanced',
+    atsSafe: true,
+  },
+  {
+    id: 'noir-crimson-sidebar',
+    name: 'Noir Crimson Sidebar',
+    category: 'Editorial & Creative',
+    accentHex: '#9F1239',
+    secondaryHex: '#FFF1F2',
+    headerStyle: 'left-spine',
+    sectionDivider: 'solid-accent',
+    layoutMode: 'dark-sidebar',
+    sidebarHex: '#18181B',
+    defaultFont: 'modern',
+    defaultDensity: 'balanced',
+    atsSafe: true,
+  },
+  {
+    id: 'amber-charcoal-split',
+    name: 'Amber Charcoal Split',
+    category: 'Strategy & Consulting',
+    accentHex: '#B45309',
+    secondaryHex: '#FFFBEB',
+    headerStyle: 'left-spine',
+    sectionDivider: 'solid-accent',
+    layoutMode: 'dark-sidebar',
+    sidebarHex: '#1F2937',
+    defaultFont: 'modern',
+    defaultDensity: 'balanced',
+    atsSafe: true,
+  },
+  {
+    id: 'violet-sidebar',
+    name: 'Violet Modern Sidebar',
+    category: 'Editorial & Creative',
+    accentHex: '#6D28D9',
+    secondaryHex: '#F5F3FF',
+    headerStyle: 'classic-rule',
+    sectionDivider: 'pill-label',
+    layoutMode: 'dark-sidebar',
+    sidebarHex: '#5B21B6',
+    defaultFont: 'modern',
+    defaultDensity: 'balanced',
+    atsSafe: true,
+  },
+  {
+    id: 'warm-sand-editorial',
+    name: 'Warm Sand Editorial',
+    category: 'Editorial & Creative',
+    accentHex: '#7C2D12',
+    secondaryHex: '#FAF5EE',
+    headerStyle: 'classic-rule',
+    sectionDivider: 'hairline',
+    layoutMode: 'left-sidebar',
+    sidebarHex: '#F3ECE1',
+    defaultFont: 'editorial',
+    defaultDensity: 'balanced',
+    atsSafe: true,
+  },
+  {
+    id: 'azure-banner-split',
+    name: 'Azure Banner Split',
+    category: 'Executive & Finance',
+    accentHex: '#1D4ED8',
+    secondaryHex: '#EFF6FF',
+    headerStyle: 'boxed-top',
+    sectionDivider: 'solid-accent',
+    layoutMode: 'banner-two-col',
+    sidebarHex: '#EFF6FF',
+    defaultFont: 'modern',
+    defaultDensity: 'balanced',
+    atsSafe: true,
+  },
+  {
+    id: 'obsidian-emerald-noir',
+    name: 'Obsidian Emerald Noir',
+    category: 'Tech & Engineering',
+    accentHex: '#10B981',
+    secondaryHex: '#064E3B',
+    headerStyle: 'monochrome-bold',
+    sectionDivider: 'solid-accent',
+    layoutMode: 'dark-noir',
+    sidebarHex: '#111827',
+    defaultFont: 'modern',
+    defaultDensity: 'balanced',
+    atsSafe: false,
   },
 ] as const;
 

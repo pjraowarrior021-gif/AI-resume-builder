@@ -53,6 +53,15 @@ TEMPLATE_SPECS: tuple[TemplateSpec, ...] = (
     TemplateSpec("one-page-dense", "One-Page Dense", "Compact & High-Density", "#374151", "#F9FAFB", "monochrome-bold", "hairline", "modern", "compact"),
     TemplateSpec("federal-structured", "Federal Structured", "Compact & High-Density", "#1E3A8A", "#EFF6FF", "boxed-top", "uppercase-rule", "classic", "compact"),
     TemplateSpec("clinical-clean", "Clinical Clean", "Compact & High-Density", "#0F766E", "#F0FDFA", "classic-rule", "uppercase-rule", "modern", "compact"),
+    # Visual Split, Banner & Noir Layouts
+    TemplateSpec("teal-sidebar-pro", "Teal Studio Sidebar", "Editorial & Creative", "#0F5C63", "#F0FDFA", "classic-rule", "solid-accent", "modern", "balanced"),
+    TemplateSpec("cobalt-sidebar", "Cobalt Split", "Tech & Engineering", "#0369A1", "#F0F9FF", "classic-rule", "uppercase-rule", "modern", "balanced"),
+    TemplateSpec("noir-crimson-sidebar", "Noir Crimson Sidebar", "Editorial & Creative", "#9F1239", "#FFF1F2", "left-spine", "solid-accent", "modern", "balanced"),
+    TemplateSpec("amber-charcoal-split", "Amber Charcoal Split", "Strategy & Consulting", "#B45309", "#FFFBEB", "left-spine", "solid-accent", "modern", "balanced"),
+    TemplateSpec("violet-sidebar", "Violet Modern Sidebar", "Editorial & Creative", "#6D28D9", "#F5F3FF", "classic-rule", "pill-label", "modern", "balanced"),
+    TemplateSpec("warm-sand-editorial", "Warm Sand Editorial", "Editorial & Creative", "#7C2D12", "#FAF5EE", "classic-rule", "hairline", "editorial", "balanced"),
+    TemplateSpec("azure-banner-split", "Azure Banner Split", "Executive & Finance", "#1D4ED8", "#EFF6FF", "boxed-top", "solid-accent", "modern", "balanced"),
+    TemplateSpec("obsidian-emerald-noir", "Obsidian Emerald Noir", "Tech & Engineering", "#10B981", "#064E3B", "monochrome-bold", "solid-accent", "modern", "balanced"),
 )
 
 _SPEC_BY_ID: dict[str, TemplateSpec] = {spec.id: spec for spec in TEMPLATE_SPECS}

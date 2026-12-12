@@ -16,9 +16,78 @@ interface TemplateGalleryPickerProps {
 }
 
 function MiniTemplatePreview({ spec }: { spec: TemplateConfig }) {
+  const mode = spec.layoutMode ?? 'single-column';
   const isCentered = spec.headerStyle === 'centered-serif';
   const isLeftSpine = spec.headerStyle === 'left-spine';
   const isTinted = spec.headerStyle === 'boxed-top' || spec.headerStyle === 'split-band';
+
+  if (mode === 'dark-sidebar' || mode === 'left-sidebar') {
+    const isDarkSide = mode === 'dark-sidebar';
+    return (
+      <div
+        className="mb-2 grid h-16 w-full grid-cols-12 overflow-hidden rounded border border-[#E5E0D8] bg-white"
+        aria-hidden="true"
+      >
+        <div
+          className="col-span-4 space-y-1 p-1.5"
+          style={{ backgroundColor: spec.sidebarHex ?? spec.accentHex }}
+        >
+          <div className={`mx-auto h-3 w-3 rounded-full ${isDarkSide ? 'bg-white/80' : 'bg-[#18181B]/70'}`} />
+          <div className={`h-1 w-full rounded-xs ${isDarkSide ? 'bg-white/60' : 'bg-[#18181B]/40'}`} />
+          <div className={`h-1 w-3/4 rounded-xs ${isDarkSide ? 'bg-white/40' : 'bg-[#18181B]/25'}`} />
+        </div>
+        <div className="col-span-8 space-y-1 p-1.5">
+          <div className="h-1.5 w-12 rounded-xs bg-[#18181B]" />
+          <div className="h-1 w-8 rounded-xs" style={{ backgroundColor: spec.accentHex }} />
+          <div className="mt-1 h-1 w-full rounded-xs bg-[#E5E0D8]" />
+          <div className="h-1 w-5/6 rounded-xs bg-[#E5E0D8]" />
+        </div>
+      </div>
+    );
+  }
+
+  if (mode === 'banner-two-col') {
+    return (
+      <div
+        className="mb-2 h-16 w-full overflow-hidden rounded border border-[#E5E0D8] bg-white"
+        aria-hidden="true"
+      >
+        <div className="px-2 py-1.5" style={{ backgroundColor: spec.accentHex }}>
+          <div className="h-1.5 w-14 rounded-xs bg-white" />
+          <div className="mt-0.5 h-1 w-9 rounded-xs bg-white/70" />
+        </div>
+        <div className="grid grid-cols-12 gap-1.5 p-1.5">
+          <div className="col-span-4 space-y-1">
+            <div className="h-1 w-full rounded-xs bg-[#E5E0D8]" />
+            <div className="h-1 w-3/4 rounded-xs bg-[#E5E0D8]" />
+          </div>
+          <div className="col-span-8 space-y-1">
+            <div className="h-1 w-full rounded-xs bg-[#E5E0D8]" />
+            <div className="h-1 w-5/6 rounded-xs bg-[#E5E0D8]" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (mode === 'dark-noir') {
+    return (
+      <div
+        className="mb-2 h-16 w-full overflow-hidden rounded border border-[#27272A] bg-[#09090B] p-2"
+        aria-hidden="true"
+      >
+        <div className="flex items-center gap-1.5 border-b border-[#27272A] pb-1">
+          <div className="h-3 w-3 rounded-full" style={{ backgroundColor: spec.accentHex }} />
+          <div className="h-1.5 w-14 rounded-xs bg-white" />
+        </div>
+        <div className="mt-1.5 space-y-1">
+          <div className="h-1 w-8 rounded-xs" style={{ backgroundColor: spec.accentHex }} />
+          <div className="h-1 w-full rounded-xs bg-[#27272A]" />
+          <div className="h-1 w-4/5 rounded-xs bg-[#27272A]" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

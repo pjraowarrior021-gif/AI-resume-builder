@@ -163,7 +163,15 @@ export type ResumeTemplate =
   | 'compact'
   | 'one-page-dense'
   | 'federal-structured'
-  | 'clinical-clean';
+  | 'clinical-clean'
+  | 'teal-sidebar-pro'
+  | 'cobalt-sidebar'
+  | 'noir-crimson-sidebar'
+  | 'amber-charcoal-split'
+  | 'violet-sidebar'
+  | 'warm-sand-editorial'
+  | 'azure-banner-split'
+  | 'obsidian-emerald-noir';
 export type ResumeDensity = 'airy' | 'balanced' | 'compact';
 export type ResumeFontStyle = 'editorial' | 'modern' | 'classic';
 
