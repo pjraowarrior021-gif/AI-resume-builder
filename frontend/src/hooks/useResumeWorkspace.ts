@@ -29,6 +29,8 @@ import type {
 } from '../types/resume';
 import { useLocalStorageState } from './useLocalStorageState';
 import {
+  jsonToResume,
+  markdownToResume,
   resumeToJsonResume,
   resumeToMarkdown,
   resumeToYaml,
@@ -372,12 +374,10 @@ export function useResumeWorkspace() {
       let next: ResumeData;
       if (file.name.endsWith('.yaml') || file.name.endsWith('.yml')) {
         next = yamlToResume(text, base);
+      } else if (file.name.endsWith('.md') || file.name.endsWith('.markdown')) {
+        next = markdownToResume(text, base);
       } else {
-        const parsed = JSON.parse(text) as Partial<ResumeData>;
-        if (!parsed.contact || typeof parsed.contact.name !== 'string') {
-          throw new Error('JSON must be a FolioPress ResumeData object with contact.name.');
-        }
-        next = { ...base, ...parsed };
+        next = jsonToResume(text, base);
       }
       handleInlineUpdateResume(next);
       setActiveTab('preview');

@@ -1,4 +1,5 @@
 import { buildResumePdf } from './pdfBuilder.mjs';
+import { buildResumeDocx } from './docxBuilder.mjs';
 
 const BACKUP_ORIGIN = 'https://foliopress-backup-origin.netlify.app';
 
@@ -431,6 +432,17 @@ export default async function handler(req) {
         headers: {
           'Content-Type': 'application/pdf',
           'Content-Disposition': 'attachment; filename="tailored-resume.pdf"',
+        },
+      });
+    }
+
+    if (path === '/export/docx') {
+      const docxBytes = buildResumeDocx(body.resume);
+      return new Response(docxBytes, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'Content-Disposition': 'attachment; filename="tailored-resume.docx"',
         },
       });
     }

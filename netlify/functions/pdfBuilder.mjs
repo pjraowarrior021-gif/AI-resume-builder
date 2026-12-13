@@ -31,7 +31,7 @@ const TEMPLATE_STYLES = {
   'gallery-minimal': { accent: '#374151', secondary: '#111827', layout: 'single-column', bg: '#FFFFFF', sidebar: '#F9FAFB', text: '#111827', muted: '#6B7280', sidebarSections: [] },
 };
 
-const DEFAULT_ORDER = ['summary', 'experience', 'projects', 'education', 'skills', 'certifications', 'customSections'];
+const DEFAULT_ORDER = ['summary', 'experience', 'projects', 'education', 'skills', 'certifications', 'achievements', 'customSections'];
 
 function hexToRgb(hex) {
   const clean = String(hex || '#1E3A8A').replace('#', '');
@@ -359,7 +359,7 @@ function renderSectionContent(doc, sectionKey, resume, col, metrics, accentRgb, 
       ensureSpace(metrics.lineHeight * 2);
       const degree = edu.degree || '';
       const school = [edu.institution || edu.school, edu.location].filter(Boolean).join(', ');
-      const dateStr = [edu.graduationDate || edu.dates || edu.endDate, edu.gpa ? `GPA ${edu.gpa}` : ''].filter(Boolean).join(' | ');
+      const dateStr = [edu.year || edu.graduationDate || edu.dates || edu.endDate, edu.gpa ? `GPA ${edu.gpa}` : ''].filter(Boolean).join(' | ');
       drawWrapped(degree || school, col.x, col.w, metrics.bodySize, textRgb, 'bold');
       if (degree && school) {
         drawWrapped(school, col.x, col.w, metrics.smallSize, mutedRgb);
@@ -375,14 +375,43 @@ function renderSectionContent(doc, sectionKey, resume, col, metrics, accentRgb, 
     return;
   }
 
-  if (sectionKey === 'skills' && Array.isArray(resume.skills) && resume.skills.length > 0) {
+  if (sectionKey === 'skills') {
+    const categories = Array.isArray(resume.skills?.categories) ? resume.skills.categories : null;
+    const flatSkills = Array.isArray(resume.skills)
+      ? resume.skills.map((s) => (typeof s === 'string' ? s : s?.name || '')).filter(Boolean)
+      : [];
+    if ((categories && categories.length > 0) || flatSkills.length > 0) {
+      ensureSpace(metrics.lineHeight * 3);
+      col.y = renderSectionHeader(doc, 'Skills', col.x, col.y, col.w, metrics, accentRgb, textRgb, isDarkCol);
+      if (categories && categories.length > 0) {
+        for (const cat of categories) {
+          const items = Array.isArray(cat.items) ? cat.items.filter(Boolean).join(', ') : '';
+          if (!items) continue;
+          const line = cat.name ? `${cat.name}: ${items}` : items;
+          drawWrapped(line, col.x, col.w, metrics.bodySize, textRgb);
+        }
+      } else {
+        drawWrapped(flatSkills.join('  |  '), col.x, col.w, metrics.bodySize, textRgb);
+      }
+      col.y -= metrics.sectionGap;
+    }
+    return;
+  }
+
+  if (sectionKey === 'achievements' && Array.isArray(resume.achievements) && resume.achievements.length > 0) {
     ensureSpace(metrics.lineHeight * 3);
-    col.y = renderSectionHeader(doc, 'Skills', col.x, col.y, col.w, metrics, accentRgb, textRgb, isDarkCol);
-    const skillText = resume.skills
-      .map((s) => (typeof s === 'string' ? s : s?.name || ''))
-      .filter(Boolean)
-      .join('  |  ');
-    drawWrapped(skillText, col.x, col.w, metrics.bodySize, textRgb);
+    col.y = renderSectionHeader(doc, 'Achievements', col.x, col.y, col.w, metrics, accentRgb, textRgb, isDarkCol);
+    for (const ach of resume.achievements) {
+      const label = typeof ach === 'string' ? ach : ach?.title || '';
+      if (!label) continue;
+      const lines = wrapText(label, col.w - 14, metrics.bodySize, false);
+      lines.forEach((line, idx) => {
+        ensureSpace(metrics.lineHeight);
+        if (idx === 0) doc.text('*', col.x + 3, col.y, metrics.bodySize, accentRgb, 'bold');
+        doc.text(line, col.x + 13, col.y, metrics.bodySize, textRgb, 'regular');
+        col.y -= metrics.lineHeight;
+      });
+    }
     col.y -= metrics.sectionGap;
     return;
   }
