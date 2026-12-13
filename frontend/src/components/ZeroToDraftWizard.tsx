@@ -31,6 +31,11 @@ export function ZeroToDraftWizard({ open, onClose, onComplete }: ZeroToDraftWiza
 
   if (!open) return null;
 
+  const handleClose = () => {
+    setStep(0);
+    onClose();
+  };
+
   const handleFinish = () => {
     const [startDate = '2023', endDate = 'Present'] = dates.split(/\s*-\s*/);
     const bullets = bulletsText
@@ -97,7 +102,7 @@ export function ZeroToDraftWizard({ open, onClose, onComplete }: ZeroToDraftWiza
       images: [],
     };
     onComplete(draft);
-    onClose();
+    handleClose();
   };
 
   const steps = ['Identity', 'Summary', 'Experience & Project', 'Education & Skills'];
@@ -122,7 +127,7 @@ export function ZeroToDraftWizard({ open, onClose, onComplete }: ZeroToDraftWiza
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Close wizard"
             className="cursor-pointer rounded p-1 text-[#52525B] hover:bg-[#FAF8F5]"
           >

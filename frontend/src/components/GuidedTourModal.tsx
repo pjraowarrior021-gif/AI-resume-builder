@@ -42,6 +42,11 @@ export function GuidedTourModal({ open, onClose }: GuidedTourModalProps) {
 
   if (!open) return null;
 
+  const handleClose = (dontShowAgain: boolean) => {
+    setStep(0);
+    onClose(dontShowAgain);
+  };
+
   const current = TOUR_STEPS[step] ?? TOUR_STEPS[0]!;
   const Icon = current.icon;
 
@@ -62,7 +67,7 @@ export function GuidedTourModal({ open, onClose }: GuidedTourModalProps) {
           </div>
           <button
             type="button"
-            onClick={() => onClose(true)}
+            onClick={() => handleClose(true)}
             aria-label="Close guide"
             className="cursor-pointer rounded p-1 text-[#52525B] hover:bg-[#FAF8F5]"
           >
@@ -103,7 +108,7 @@ export function GuidedTourModal({ open, onClose }: GuidedTourModalProps) {
         <div className="flex items-center justify-between border-t border-[#E5E0D8] px-5 py-3">
           <button
             type="button"
-            onClick={() => onClose(true)}
+            onClick={() => handleClose(true)}
             className="cursor-pointer text-xs font-semibold text-[#71717A] hover:text-[#18181B]"
           >
             Skip Guide
@@ -131,7 +136,7 @@ export function GuidedTourModal({ open, onClose }: GuidedTourModalProps) {
             ) : (
               <button
                 type="button"
-                onClick={() => onClose(true)}
+                onClick={() => handleClose(true)}
                 className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-[#9F1239] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#881337]"
               >
                 <Check className="h-3.5 w-3.5" />
