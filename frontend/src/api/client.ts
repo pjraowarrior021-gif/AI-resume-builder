@@ -138,7 +138,7 @@ export async function optimizeLinkedIn(params: {
 export async function downloadExportedResume(
   format: 'pdf' | 'docx',
   resume: ResumeData,
-  template: ResumeTemplate = 'executive',
+  template: ResumeTemplate = 'meridian-exec',
   density: ResumeDensity = 'balanced',
   fontStyle: ResumeFontStyle = 'editorial',
 ): Promise<void> {
@@ -167,7 +167,7 @@ export async function downloadExportedResume(
 
 export async function fetchExportedPdfBytes(
   resume: ResumeData,
-  template: ResumeTemplate = 'executive',
+  template: ResumeTemplate = 'meridian-exec',
   density: ResumeDensity = 'balanced',
   fontStyle: ResumeFontStyle = 'editorial',
 ): Promise<Uint8Array> {

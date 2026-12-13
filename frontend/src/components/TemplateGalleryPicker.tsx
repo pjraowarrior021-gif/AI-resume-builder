@@ -12,6 +12,7 @@ import type { ResumeTemplate } from '../types/resume';
 interface TemplateGalleryPickerProps {
   selectedId: ResumeTemplate;
   onSelect: (id: ResumeTemplate) => void;
+  onLoadTemplateSample?: (id: ResumeTemplate) => void;
 }
 
 function MiniSkillPreview({ spec, onDark }: { spec: TemplateConfig; onDark?: boolean }) {
@@ -67,12 +68,18 @@ function MiniPhotoDot({ spec, size = 'sm' }: { spec: TemplateConfig; size?: 'sm'
         ? 'rounded-md'
         : 'rounded-[2px]';
   const dim = size === 'md' ? 'h-5 w-5' : 'h-4 w-4';
+  const initials = spec.persona.candidateName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('');
   return (
     <div
       className={`${dim} shrink-0 ${radius} border border-white/80 flex items-center justify-center text-[6px] font-bold`}
       style={{ backgroundColor: spec.secondaryHex, color: spec.accentHex }}
     >
-      AR
+      {initials}
     </div>
   );
 }
@@ -263,7 +270,7 @@ function MiniTemplatePreview({ spec }: { spec: TemplateConfig }) {
   );
 }
 
-export function TemplateGalleryPicker({ selectedId, onSelect }: TemplateGalleryPickerProps) {
+export function TemplateGalleryPicker({ selectedId, onSelect, onLoadTemplateSample }: TemplateGalleryPickerProps) {
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<'All' | TemplateCategory>('All');
   const [query, setQuery] = useState('');
@@ -386,37 +393,60 @@ export function TemplateGalleryPicker({ selectedId, onSelect }: TemplateGalleryP
               {filtered.map((spec) => {
                 const active = spec.id === selectedId;
                 return (
-                  <button
+                  <div
                     key={spec.id}
-                    type="button"
-                    onClick={() => {
-                      onSelect(spec.id);
-                      setOpen(false);
-                    }}
-                    className={`group flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-left transition ${
+                    className={`group flex flex-col gap-2 rounded-lg border p-3 text-left transition ${
                       active
                         ? 'border-[#9F1239] bg-[#FFF1F2]/40 ring-2 ring-[#9F1239]/20'
                         : 'border-[#E5E0D8] bg-white hover:border-[#18181B]/40 hover:bg-[#FAF8F5]'
                     }`}
                   >
-                    <MiniTemplatePreview spec={spec} />
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-xs font-bold text-[#18181B]">{spec.name}</p>
-                        <p className="text-[11px] text-[#52525B]">{spec.tagline}</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelect(spec.id);
+                        setOpen(false);
+                      }}
+                      className="cursor-pointer text-left"
+                    >
+                      <MiniTemplatePreview spec={spec} />
+                      <div className="mt-2 flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-bold text-[#18181B]">{spec.name}</p>
+                          <p className="text-[11px] font-medium text-[#3F3F46]">
+                            {spec.persona.candidateName} · {spec.persona.roleTitle}
+                          </p>
+                          <p className="mt-0.5 text-[10px] text-[#52525B]">{spec.tagline}</p>
+                        </div>
+                        {active && (
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#9F1239] text-white">
+                            <Check className="h-3 w-3" />
+                          </span>
+                        )}
                       </div>
-                      {active && (
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#9F1239] text-white">
-                          <Check className="h-3 w-3" />
-                        </span>
+                      <p className="mt-1.5 text-[10px] text-[#52525B] line-clamp-1">
+                        {spec.persona.skills.slice(0, 4).join(' · ')}
+                      </p>
+                    </button>
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-[#71717A]">
+                        <span>{spec.category}</span>
+                      </div>
+                      {onLoadTemplateSample && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSelect(spec.id);
+                            onLoadTemplateSample(spec.id);
+                            setOpen(false);
+                          }}
+                          className="cursor-pointer rounded border border-[#E5E0D8] bg-[#FAF8F5] px-2 py-0.5 text-[10px] font-semibold text-[#18181B] transition hover:border-[#9F1239] hover:text-[#9F1239]"
+                        >
+                          Use Sample
+                        </button>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-[#71717A]">
-                      <span>{spec.category}</span>
-                      <span>•</span>
-                      <span>{spec.layoutMode.replace('-', ' ')}</span>
-                    </div>
-                  </button>
+                  </div>
                 );
               })}
               {filtered.length === 0 && (

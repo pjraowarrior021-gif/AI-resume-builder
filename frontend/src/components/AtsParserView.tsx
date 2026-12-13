@@ -75,7 +75,7 @@ function toPlainAtsText(resume: ResumeData): string {
 
 export function AtsParserView({
   resume,
-  template = 'executive',
+  template = 'meridian-exec',
   density = 'balanced',
   fontStyle = 'editorial',
 }: AtsParserViewProps) {

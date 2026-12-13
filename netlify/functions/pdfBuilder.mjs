@@ -567,7 +567,7 @@ function renderSectionContent(doc, sectionKey, resume, col, metrics, style, acce
 
 export function buildResumePdf(resume, template = 'executive', density = 'balanced', fontStyle = 'editorial') {
   const safeResume = resume && typeof resume === 'object' ? resume : {};
-  const style = TEMPLATE_STYLES[template] || TEMPLATE_STYLES.executive || {
+  const style = TEMPLATE_STYLES[template] || TEMPLATE_STYLES['meridian-exec'] || {
     accent: '#1D4ED8',
     secondary: '#DBEAFE',
     sidebar: '#FFFFFF',

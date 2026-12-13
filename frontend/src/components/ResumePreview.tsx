@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, Camera, Check, Eye, Globe, Pencil, Plus, Sparkles, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { rewriteBullet, rewriteSummary } from '../api/client';
-import { getTemplateConfig } from '../constants/templateRegistry';
+import { getTemplateConfig, getTemplateSampleResume } from '../constants/templateRegistry';
 import { downloadWebFolioHtml } from '../utils/webFolioExport';
 import { TemplateGalleryPicker } from './TemplateGalleryPicker';
 import type {
@@ -269,7 +269,13 @@ export function ResumePreview({
     <div className="min-w-0 rounded-xl border border-[#DFDBD2] bg-[#EAE6DF] p-2.5 sm:p-5">
       {/* Paper Style Toolbar */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E5E0D8] bg-white px-2.5 py-2 sm:px-3">
-        <TemplateGalleryPicker selectedId={template} onSelect={onTemplateChange} />
+        <TemplateGalleryPicker
+          selectedId={template}
+          onSelect={onTemplateChange}
+          onLoadTemplateSample={
+            onUpdateResume ? (id) => onUpdateResume(getTemplateSampleResume(id)) : undefined
+          }
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           <select
@@ -1303,9 +1309,6 @@ export function ResumePreview({
                       {renderImpactStrip()}
                       {mainOrder.map((k) => renderSection(k))}
                       <SectionImages resume={resume} placement="footer" />
-                      <div className="mt-8 border-t border-dashed border-[#D6D0C4] pt-1.5 text-center text-[10px] font-medium uppercase tracking-widest text-[#71717A]">
-                        US Letter Page 1 Reference
-                      </div>
                     </div>
                   </div>
                 ) : isBannerLayout ? (
@@ -1361,9 +1364,6 @@ export function ResumePreview({
                       <div>{mainOrder.map((k) => renderSection(k))}</div>
                     </div>
                     <SectionImages resume={resume} placement="footer" />
-                    <div className="mt-8 border-t border-dashed border-[#D6D0C4] pt-1.5 text-center text-[10px] font-medium uppercase tracking-widest text-[#71717A]">
-                      US Letter Page 1 Reference
-                    </div>
                   </div>
                 ) : isDarkNoir ? (
                   <div
@@ -1390,9 +1390,6 @@ export function ResumePreview({
                       <div>{mainOrder.map((k) => renderSection(k))}</div>
                     </div>
                     <SectionImages resume={resume} placement="footer" />
-                    <div className="mt-8 border-t border-dashed border-white/20 pt-1.5 text-center text-[10px] font-medium uppercase tracking-widest text-[#A1A1AA]">
-                      US Letter Page 1 Reference
-                    </div>
                   </div>
                 ) : (
                   <>
@@ -1415,10 +1412,6 @@ export function ResumePreview({
                     {sectionOrder.map((k) => renderSection(k))}
 
                     <SectionImages resume={resume} placement="footer" />
-
-                    <div className="mt-8 border-t border-dashed border-[#D6D0C4] pt-1.5 text-center text-[10px] font-medium uppercase tracking-widest text-[#71717A]">
-                      US Letter Page 1 Reference
-                    </div>
                   </>
                 )}
               </article>

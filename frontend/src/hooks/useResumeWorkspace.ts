@@ -67,7 +67,7 @@ export function useResumeWorkspace() {
 
   const [activeTab, setActiveTab] = useState<'preview' | 'yaml' | 'diff' | 'parser'>('preview');
   const [mobilePane, setMobilePane] = useState<'source' | 'editor' | 'preview'>('source');
-  const [template, setTemplate] = useState<ResumeTemplate>('executive');
+  const [template, setTemplate] = useState<ResumeTemplate>('meridian-exec');
   const [density, setDensity] = useState<ResumeDensity>('balanced');
   const [fontStyle, setFontStyle] = useState<ResumeFontStyle>('editorial');
 

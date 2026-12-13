@@ -1,8 +1,8 @@
 {
-  "teal-sidebar-pro": {
+  "oceanic-atelier": {
     "accent": "#0F766E",
     "secondary": "#F0FDFA",
-    "sidebar": "#164E63",
+    "sidebar": "#134E4A",
     "layout": "dark-sidebar",
     "photoStyle": "circle",
     "skillStyle": "bars",
@@ -22,33 +22,10 @@
       "certifications"
     ]
   },
-  "cobalt-sidebar": {
-    "accent": "#0284C7",
-    "secondary": "#E0F2FE",
-    "sidebar": "#0369A1",
-    "layout": "dark-sidebar",
-    "photoStyle": "rounded-square",
-    "skillStyle": "pills",
-    "timelineStyle": "clean",
-    "defaultOrder": [
-      "summary",
-      "experience",
-      "projects",
-      "skills",
-      "education",
-      "certifications",
-      "achievements"
-    ],
-    "sidebarSections": [
-      "skills",
-      "education",
-      "achievements"
-    ]
-  },
-  "noir-crimson-sidebar": {
-    "accent": "#DC2626",
+  "crimson-ledger": {
+    "accent": "#B91C1C",
     "secondary": "#FEF2F2",
-    "sidebar": "#18181B",
+    "sidebar": "#1C1917",
     "layout": "dark-sidebar",
     "photoStyle": "square",
     "skillStyle": "bars",
@@ -68,39 +45,16 @@
       "certifications"
     ]
   },
-  "violet-sidebar": {
-    "accent": "#7C3AED",
-    "secondary": "#F5F3FF",
-    "sidebar": "#5B21B6",
+  "indigo-atlas": {
+    "accent": "#4338CA",
+    "secondary": "#EEF2FF",
+    "sidebar": "#1E1B4B",
     "layout": "dark-sidebar",
     "photoStyle": "rounded-square",
     "skillStyle": "pills",
     "timelineStyle": "clean",
     "defaultOrder": [
       "summary",
-      "projects",
-      "experience",
-      "education",
-      "skills",
-      "certifications",
-      "achievements"
-    ],
-    "sidebarSections": [
-      "education",
-      "certifications",
-      "skills"
-    ]
-  },
-  "amber-charcoal-split": {
-    "accent": "#D97706",
-    "secondary": "#FFFBEB",
-    "sidebar": "#27272A",
-    "layout": "diagonal-split",
-    "photoStyle": "circle",
-    "skillStyle": "bars",
-    "timelineStyle": "dots",
-    "defaultOrder": [
-      "summary",
       "experience",
       "projects",
       "skills",
@@ -114,9 +68,9 @@
       "achievements"
     ]
   },
-  "warm-sand-editorial": {
-    "accent": "#78350F",
-    "secondary": "#F5EFE6",
+  "sandstone-folio": {
+    "accent": "#9A3412",
+    "secondary": "#FEF3C7",
     "sidebar": "#F5EFE6",
     "layout": "left-sidebar",
     "photoStyle": "square",
@@ -137,10 +91,10 @@
       "certifications"
     ]
   },
-  "slate-right-sidebar": {
+  "nordic-right": {
     "accent": "#0F172A",
     "secondary": "#F1F5F9",
-    "sidebar": "#F1F5F9",
+    "sidebar": "#E2E8F0",
     "layout": "right-sidebar",
     "photoStyle": "none",
     "skillStyle": "pills",
@@ -161,58 +115,12 @@
       "achievements"
     ]
   },
-  "azure-banner-split": {
+  "cobalt-wave": {
     "accent": "#1D4ED8",
     "secondary": "#EFF6FF",
-    "sidebar": "#2563EB",
-    "layout": "banner-two-col",
-    "photoStyle": "square",
-    "skillStyle": "list",
-    "timelineStyle": "clean",
-    "defaultOrder": [
-      "summary",
-      "experience",
-      "projects",
-      "skills",
-      "education",
-      "certifications",
-      "achievements"
-    ],
-    "sidebarSections": [
-      "skills",
-      "education",
-      "certifications"
-    ]
-  },
-  "suri-teal-banner": {
-    "accent": "#0E7490",
-    "secondary": "#ECFEFF",
-    "sidebar": "#0F172A",
+    "sidebar": "#1E40AF",
     "layout": "banner-two-col",
     "photoStyle": "circle",
-    "skillStyle": "bars",
-    "timelineStyle": "dots",
-    "defaultOrder": [
-      "summary",
-      "experience",
-      "projects",
-      "education",
-      "skills",
-      "certifications",
-      "achievements"
-    ],
-    "sidebarSections": [
-      "education",
-      "skills",
-      "achievements"
-    ]
-  },
-  "rufus-cyan-angled": {
-    "accent": "#0891B2",
-    "secondary": "#ECFEFF",
-    "sidebar": "#0F172A",
-    "layout": "diagonal-split",
-    "photoStyle": "square",
     "skillStyle": "pills",
     "timelineStyle": "clean",
     "defaultOrder": [
@@ -230,10 +138,56 @@
       "certifications"
     ]
   },
-  "riaan-slate-band": {
-    "accent": "#334155",
-    "secondary": "#E2E8F0",
-    "sidebar": "#334155",
+  "emerald-crest": {
+    "accent": "#047857",
+    "secondary": "#ECFDF5",
+    "sidebar": "#065F46",
+    "layout": "banner-two-col",
+    "photoStyle": "rounded-square",
+    "skillStyle": "bars",
+    "timelineStyle": "dots",
+    "defaultOrder": [
+      "summary",
+      "experience",
+      "projects",
+      "education",
+      "skills",
+      "certifications",
+      "achievements"
+    ],
+    "sidebarSections": [
+      "education",
+      "skills",
+      "achievements"
+    ]
+  },
+  "ochre-diagonal": {
+    "accent": "#B45309",
+    "secondary": "#FFFBEB",
+    "sidebar": "#292524",
+    "layout": "diagonal-split",
+    "photoStyle": "circle",
+    "skillStyle": "bars",
+    "timelineStyle": "dots",
+    "defaultOrder": [
+      "summary",
+      "experience",
+      "projects",
+      "skills",
+      "education",
+      "certifications",
+      "achievements"
+    ],
+    "sidebarSections": [
+      "skills",
+      "education",
+      "achievements"
+    ]
+  },
+  "plum-horizon": {
+    "accent": "#7E22CE",
+    "secondary": "#FAF5FF",
+    "sidebar": "#581C87",
     "layout": "banner-two-col",
     "photoStyle": "square",
     "skillStyle": "list",
@@ -253,58 +207,54 @@
       "certifications"
     ]
   },
-  "rose-beige-portrait": {
-    "accent": "#9F1239",
-    "secondary": "#F3EAE4",
-    "sidebar": "#EFE7E0",
-    "layout": "left-sidebar",
-    "photoStyle": "square",
-    "skillStyle": "dots",
-    "timelineStyle": "dots",
+  "terracotta-angle": {
+    "accent": "#C2410C",
+    "secondary": "#FFF7ED",
+    "sidebar": "#18181B",
+    "layout": "diagonal-split",
+    "photoStyle": "rounded-square",
+    "skillStyle": "pills",
+    "timelineStyle": "clean",
     "defaultOrder": [
       "summary",
-      "education",
       "experience",
       "projects",
       "skills",
+      "education",
       "certifications",
       "achievements"
     ],
     "sidebarSections": [
-      "education",
       "skills",
-      "achievements"
+      "education",
+      "certifications"
     ]
   },
-  "obsidian-emerald-noir": {
+  "obsidian-neon": {
     "accent": "#10B981",
     "secondary": "#064E3B",
-    "sidebar": "#0D1117",
+    "sidebar": "#090D0B",
     "layout": "dark-noir",
-    "photoStyle": "square",
+    "photoStyle": "circle",
     "skillStyle": "bars",
     "timelineStyle": "dots",
     "defaultOrder": [
       "summary",
       "experience",
       "projects",
-      "education",
       "skills",
+      "education",
       "certifications",
       "achievements"
     ],
-    "sidebarSections": [
-      "education",
-      "skills",
-      "certifications"
-    ]
+    "sidebarSections": []
   },
-  "magenta-noir-spotlight": {
-    "accent": "#F472B6",
-    "secondary": "#831843",
-    "sidebar": "#141210",
+  "midnight-cyan": {
+    "accent": "#06B6D4",
+    "secondary": "#083344",
+    "sidebar": "#0A0F1A",
     "layout": "dark-noir",
-    "photoStyle": "circle",
+    "photoStyle": "rounded-square",
     "skillStyle": "pills",
     "timelineStyle": "clean",
     "defaultOrder": [
@@ -316,41 +266,52 @@
       "certifications",
       "achievements"
     ],
-    "sidebarSections": [
-      "skills",
-      "education",
-      "achievements"
-    ]
+    "sidebarSections": []
   },
-  "cyber-amber-dark": {
-    "accent": "#F59E0B",
-    "secondary": "#78350F",
-    "sidebar": "#0F172A",
+  "velvet-rose": {
+    "accent": "#F43F5E",
+    "secondary": "#4C0519",
+    "sidebar": "#140B10",
     "layout": "dark-noir",
-    "photoStyle": "none",
+    "photoStyle": "circle",
     "skillStyle": "bars",
     "timelineStyle": "dots",
     "defaultOrder": [
-      "skills",
+      "summary",
       "experience",
       "projects",
-      "summary",
+      "skills",
       "education",
       "certifications",
       "achievements"
     ],
-    "sidebarSections": [
-      "skills",
-      "certifications",
-      "education"
-    ]
+    "sidebarSections": []
   },
-  "midnight-cobalt-dark": {
-    "accent": "#38BDF8",
-    "secondary": "#0C4A6E",
-    "sidebar": "#0B1120",
+  "graphite-amber": {
+    "accent": "#F59E0B",
+    "secondary": "#451A03",
+    "sidebar": "#111115",
     "layout": "dark-noir",
-    "photoStyle": "circle",
+    "photoStyle": "square",
+    "skillStyle": "grid-2",
+    "timelineStyle": "clean",
+    "defaultOrder": [
+      "summary",
+      "experience",
+      "projects",
+      "skills",
+      "education",
+      "certifications",
+      "achievements"
+    ],
+    "sidebarSections": []
+  },
+  "abyssal-violet": {
+    "accent": "#A855F7",
+    "secondary": "#3B0764",
+    "sidebar": "#0D0A14",
+    "layout": "dark-noir",
+    "photoStyle": "none",
     "skillStyle": "pills",
     "timelineStyle": "dots",
     "defaultOrder": [
@@ -362,110 +323,87 @@
       "certifications",
       "achievements"
     ],
-    "sidebarSections": [
-      "skills",
-      "education",
-      "achievements"
-    ]
+    "sidebarSections": []
   },
-  "executive": {
+  "meridian-exec": {
     "accent": "#1E3A8A",
-    "secondary": "#EFF6FF",
+    "secondary": "#DBEAFE",
     "sidebar": "#FFFFFF",
     "layout": "single-column",
     "photoStyle": "none",
-    "skillStyle": "grid-3",
+    "skillStyle": "list",
     "timelineStyle": "clean",
     "defaultOrder": [
       "summary",
       "experience",
+      "projects",
       "education",
       "skills",
-      "achievements",
-      "projects",
-      "certifications"
-    ],
-    "sidebarSections": []
-  },
-  "seema-ribbon-blue": {
-    "accent": "#1D4ED8",
-    "secondary": "#DBEAFE",
-    "sidebar": "#FFFFFF",
-    "layout": "ribbon-single",
-    "photoStyle": "none",
-    "skillStyle": "grid-3",
-    "timelineStyle": "clean",
-    "defaultOrder": [
-      "summary",
-      "experience",
-      "education",
-      "skills",
-      "projects",
       "certifications",
       "achievements"
     ],
     "sidebarSections": []
   },
-  "anaisha-grey-block": {
+  "bordeaux-counsel": {
+    "accent": "#881337",
+    "secondary": "#FFF1F2",
+    "sidebar": "#FFFFFF",
+    "layout": "ribbon-single",
+    "photoStyle": "none",
+    "skillStyle": "list",
+    "timelineStyle": "clean",
+    "defaultOrder": [
+      "summary",
+      "experience",
+      "education",
+      "certifications",
+      "skills",
+      "projects",
+      "achievements"
+    ],
+    "sidebarSections": []
+  },
+  "charcoal-board": {
     "accent": "#334155",
     "secondary": "#F1F5F9",
     "sidebar": "#FFFFFF",
     "layout": "ribbon-single",
-    "photoStyle": "none",
-    "skillStyle": "grid-3",
-    "timelineStyle": "clean",
-    "defaultOrder": [
-      "summary",
-      "education",
-      "experience",
-      "skills",
-      "projects",
-      "certifications",
-      "achievements"
-    ],
-    "sidebarSections": []
-  },
-  "wallstreet-serif": {
-    "accent": "#1C1917",
-    "secondary": "#F5F5F4",
-    "sidebar": "#FFFFFF",
-    "layout": "single-column",
-    "photoStyle": "none",
-    "skillStyle": "list",
-    "timelineStyle": "clean",
-    "defaultOrder": [
-      "education",
-      "experience",
-      "projects",
-      "skills",
-      "certifications",
-      "achievements",
-      "summary"
-    ],
-    "sidebarSections": []
-  },
-  "capital-gold": {
-    "accent": "#92400E",
-    "secondary": "#FEF3C7",
-    "sidebar": "#FFFFFF",
-    "layout": "single-column",
     "photoStyle": "none",
     "skillStyle": "grid-2",
     "timelineStyle": "clean",
     "defaultOrder": [
       "summary",
       "experience",
-      "achievements",
       "education",
       "skills",
       "projects",
-      "certifications"
+      "certifications",
+      "achievements"
     ],
     "sidebarSections": []
   },
-  "silicon-minimal": {
-    "accent": "#0284C7",
-    "secondary": "#F1F5F9",
+  "sovereign-gold": {
+    "accent": "#92400E",
+    "secondary": "#FEF3C7",
+    "sidebar": "#FFFFFF",
+    "layout": "ribbon-single",
+    "photoStyle": "none",
+    "skillStyle": "pills",
+    "timelineStyle": "clean",
+    "defaultOrder": [
+      "summary",
+      "experience",
+      "achievements",
+      "education",
+      "skills",
+      "certifications",
+      "projects"
+    ],
+    "sidebarSections": []
+  },
+  "alpine-slate": {
+    "accent": "#0F766E",
+    "secondary": "#CCFBF1",
     "sidebar": "#FFFFFF",
     "layout": "single-column",
     "photoStyle": "none",
@@ -473,63 +411,90 @@
     "timelineStyle": "clean",
     "defaultOrder": [
       "summary",
-      "skills",
-      "achievements",
       "experience",
       "projects",
+      "skills",
       "education",
-      "certifications"
+      "certifications",
+      "achievements"
     ],
     "sidebarSections": []
   },
-  "swiss-two-col": {
-    "accent": "#3F3F46",
-    "secondary": "#F4F4F5",
-    "sidebar": "#FAFAFA",
+  "swiss-bauhaus": {
+    "accent": "#111827",
+    "secondary": "#F3F4F6",
+    "sidebar": "#F9FAFB",
     "layout": "swiss-grid",
     "photoStyle": "none",
-    "skillStyle": "bars",
+    "skillStyle": "grid-3",
     "timelineStyle": "clean",
     "defaultOrder": [
       "summary",
       "experience",
-      "education",
-      "skills",
       "projects",
+      "skills",
+      "education",
       "certifications",
       "achievements"
     ],
     "sidebarSections": [
-      "education",
       "skills",
+      "education",
       "certifications"
     ]
   },
-  "systems-mono": {
+  "blueprint-cad": {
+    "accent": "#1D4ED8",
+    "secondary": "#EFF6FF",
+    "sidebar": "#F8FAFC",
+    "layout": "swiss-grid",
+    "photoStyle": "none",
+    "skillStyle": "grid-2",
+    "timelineStyle": "dots",
+    "defaultOrder": [
+      "summary",
+      "experience",
+      "projects",
+      "skills",
+      "education",
+      "certifications",
+      "achievements"
+    ],
+    "sidebarSections": [
+      "skills",
+      "education",
+      "certifications"
+    ]
+  },
+  "kernel-terminal": {
+    "accent": "#0F172A",
+    "secondary": "#F8FAFC",
+    "sidebar": "#F1F5F9",
+    "layout": "swiss-grid",
+    "photoStyle": "none",
+    "skillStyle": "list",
+    "timelineStyle": "clean",
+    "defaultOrder": [
+      "summary",
+      "experience",
+      "projects",
+      "skills",
+      "education",
+      "certifications",
+      "achievements"
+    ],
+    "sidebarSections": [
+      "skills",
+      "education",
+      "certifications"
+    ]
+  },
+  "vector-indigo": {
     "accent": "#4F46E5",
     "secondary": "#EEF2FF",
-    "sidebar": "#FFFFFF",
-    "layout": "single-column",
-    "photoStyle": "none",
-    "skillStyle": "pills",
-    "timelineStyle": "dots",
-    "defaultOrder": [
-      "skills",
-      "experience",
-      "projects",
-      "education",
-      "certifications",
-      "summary",
-      "achievements"
-    ],
-    "sidebarSections": []
-  },
-  "staff-architect": {
-    "accent": "#0F766E",
-    "secondary": "#F0FDFA",
-    "sidebar": "#FFFFFF",
-    "layout": "single-column",
-    "photoStyle": "none",
+    "sidebar": "#F8FAFC",
+    "layout": "swiss-grid",
+    "photoStyle": "square",
     "skillStyle": "pills",
     "timelineStyle": "dots",
     "defaultOrder": [
@@ -541,15 +506,19 @@
       "certifications",
       "achievements"
     ],
-    "sidebarSections": []
+    "sidebarSections": [
+      "skills",
+      "education",
+      "certifications"
+    ]
   },
-  "fresher-split-clean": {
-    "accent": "#27272A",
-    "secondary": "#F4F4F5",
-    "sidebar": "#FFFFFF",
+  "cobalt-matrix": {
+    "accent": "#0284C7",
+    "secondary": "#E0F2FE",
+    "sidebar": "#F8FAFC",
     "layout": "swiss-grid",
     "photoStyle": "none",
-    "skillStyle": "list",
+    "skillStyle": "grid-3",
     "timelineStyle": "clean",
     "defaultOrder": [
       "summary",
@@ -557,16 +526,16 @@
       "projects",
       "skills",
       "education",
-      "achievements",
-      "certifications"
+      "certifications",
+      "achievements"
     ],
     "sidebarSections": [
-      "summary",
-      "experience",
-      "achievements"
+      "skills",
+      "education",
+      "certifications"
     ]
   },
-  "academic-cv": {
+  "oxford-press": {
     "accent": "#1E293B",
     "secondary": "#F8FAFC",
     "sidebar": "#FFFFFF",
@@ -575,19 +544,57 @@
     "skillStyle": "list",
     "timelineStyle": "clean",
     "defaultOrder": [
+      "summary",
       "education",
-      "projects",
       "experience",
-      "achievements",
-      "skills",
+      "projects",
       "certifications",
-      "summary"
+      "skills",
+      "achievements"
     ],
     "sidebarSections": []
   },
-  "modern": {
-    "accent": "#9F1239",
-    "secondary": "#FFF1F2",
+  "cambridge-latex": {
+    "accent": "#000000",
+    "secondary": "#F9FAFB",
+    "sidebar": "#FFFFFF",
+    "layout": "single-column",
+    "photoStyle": "none",
+    "skillStyle": "list",
+    "timelineStyle": "clean",
+    "defaultOrder": [
+      "summary",
+      "education",
+      "experience",
+      "projects",
+      "skills",
+      "certifications",
+      "achievements"
+    ],
+    "sidebarSections": []
+  },
+  "harvard-monograph": {
+    "accent": "#7F1D1D",
+    "secondary": "#FEF2F2",
+    "sidebar": "#FFFFFF",
+    "layout": "single-column",
+    "photoStyle": "none",
+    "skillStyle": "list",
+    "timelineStyle": "clean",
+    "defaultOrder": [
+      "summary",
+      "experience",
+      "education",
+      "projects",
+      "certifications",
+      "skills",
+      "achievements"
+    ],
+    "sidebarSections": []
+  },
+  "monocle-ink": {
+    "accent": "#27272A",
+    "secondary": "#F4F4F5",
     "sidebar": "#FFFFFF",
     "layout": "single-column",
     "photoStyle": "none",
@@ -604,41 +611,22 @@
     ],
     "sidebarSections": []
   },
-  "emerald": {
-    "accent": "#047857",
-    "secondary": "#ECFDF5",
+  "vermilion-folio": {
+    "accent": "#BE123C",
+    "secondary": "#FFF1F2",
     "sidebar": "#FFFFFF",
     "layout": "single-column",
     "photoStyle": "none",
-    "skillStyle": "grid-2",
-    "timelineStyle": "clean",
+    "skillStyle": "pills",
+    "timelineStyle": "dots",
     "defaultOrder": [
       "summary",
-      "achievements",
       "experience",
-      "skills",
-      "education",
       "projects",
-      "certifications"
-    ],
-    "sidebarSections": []
-  },
-  "compact": {
-    "accent": "#334155",
-    "secondary": "#F1F5F9",
-    "sidebar": "#FFFFFF",
-    "layout": "single-column",
-    "photoStyle": "none",
-    "skillStyle": "list",
-    "timelineStyle": "clean",
-    "defaultOrder": [
-      "experience",
       "skills",
-      "projects",
       "education",
       "certifications",
-      "achievements",
-      "summary"
+      "achievements"
     ],
     "sidebarSections": []
   }
