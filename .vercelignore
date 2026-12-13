@@ -1,0 +1,8 @@
+.git
+backend-rs
+python-worker
+frontend
+node_modules
+_netlify_primary
+_netlify_backup
+*.log
