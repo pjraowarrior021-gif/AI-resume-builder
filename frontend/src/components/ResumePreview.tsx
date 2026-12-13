@@ -63,6 +63,8 @@ interface ResumePreviewProps {
   onRedo?: () => void;
   onFitToOnePage?: () => void;
   onOpenDiffModal?: () => void;
+  experienceMode?: 'guided' | 'pro';
+  onOpenWizard?: () => void;
 }
 
 type SectionKey =
@@ -117,6 +119,8 @@ export function ResumePreview({
   onRedo,
   onFitToOnePage,
   onOpenDiffModal,
+  experienceMode = 'guided',
+  onOpenWizard,
 }: ResumePreviewProps) {
   const [sectionOrder, setSectionOrder] = useState<SectionKey[]>(
     () => getTemplateConfig(template).defaultSectionOrder,
@@ -506,7 +510,7 @@ export function ResumePreview({
               >
                 <Redo2 className="h-3 w-3" aria-hidden="true" />
               </button>
-              {onFitToOnePage && (
+              {experienceMode === 'pro' && onFitToOnePage && (
                 <button
                   type="button"
                   onClick={onFitToOnePage}
@@ -517,7 +521,7 @@ export function ResumePreview({
                   Fit 1P
                 </button>
               )}
-              {typography && onTypographyChange && (
+              {experienceMode === 'pro' && typography && onTypographyChange && (
                 <div className="relative">
                   <button
                     type="button"
@@ -604,6 +608,7 @@ export function ResumePreview({
                   )}
                 </div>
               )}
+              {experienceMode === 'pro' && (
               <div className="inline-flex items-center gap-1 rounded-md border border-[#E5E0D8] bg-white px-2 py-1">
                 <Languages className="h-3 w-3 text-[#52525B]" aria-hidden="true" />
                 <select
@@ -621,7 +626,8 @@ export function ResumePreview({
                   <option value="Japanese">Japanese</option>
                 </select>
               </div>
-              {onOpenDiffModal && (
+              )}
+              {experienceMode === 'pro' && onOpenDiffModal && (
                 <button
                   type="button"
                   onClick={onOpenDiffModal}
@@ -632,42 +638,46 @@ export function ResumePreview({
                   Diff
                 </button>
               )}
-              <button
-                type="button"
-                onClick={handleDownloadAutofill}
-                title="Download structured Autofill JSON for Workday/Greenhouse"
-                className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md border border-[#E5E0D8] bg-white px-2 py-1 text-[11px] font-semibold text-[#18181B] hover:bg-[#FAF8F5]"
-              >
-                Autofill
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleExportEncrypted()}
-                title="Export AES-GCM encrypted backup"
-                className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md border border-[#E5E0D8] bg-white px-2 py-1 text-[11px] font-semibold text-[#18181B] hover:bg-[#FAF8F5]"
-              >
-                <Lock className="h-3 w-3" aria-hidden="true" />
-                Sync
-              </button>
-              <input
-                ref={encInputRef}
-                type="file"
-                accept=".enc,.json"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void handleImportEncrypted(f);
-                  e.target.value = '';
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => encInputRef.current?.click()}
-                title="Restore encrypted .foliopress.enc backup"
-                className="inline-flex min-h-[32px] cursor-pointer items-center rounded-md border border-[#E5E0D8] bg-white px-2 py-1 text-[11px] font-semibold text-[#52525B] hover:bg-[#FAF8F5]"
-              >
-                Unlock
-              </button>
+              {experienceMode === 'pro' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleDownloadAutofill}
+                    title="Download structured Autofill JSON for Workday/Greenhouse"
+                    className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md border border-[#E5E0D8] bg-white px-2 py-1 text-[11px] font-semibold text-[#18181B] hover:bg-[#FAF8F5]"
+                  >
+                    Autofill
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleExportEncrypted()}
+                    title="Export AES-GCM encrypted backup"
+                    className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md border border-[#E5E0D8] bg-white px-2 py-1 text-[11px] font-semibold text-[#18181B] hover:bg-[#FAF8F5]"
+                  >
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                    Sync
+                  </button>
+                  <input
+                    ref={encInputRef}
+                    type="file"
+                    accept=".enc,.json"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void handleImportEncrypted(f);
+                      e.target.value = '';
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => encInputRef.current?.click()}
+                    title="Restore encrypted .foliopress.enc backup"
+                    className="inline-flex min-h-[32px] cursor-pointer items-center rounded-md border border-[#E5E0D8] bg-white px-2 py-1 text-[11px] font-semibold text-[#52525B] hover:bg-[#FAF8F5]"
+                  >
+                    Unlock
+                  </button>
+                </>
+              )}
               <input
                 ref={avatarInputRef}
                 type="file"
@@ -787,25 +797,81 @@ export function ResumePreview({
         </div>
       )}
 
-      {!resume ? (
-        <div className="mx-auto flex min-h-[620px] max-w-[760px] flex-col items-center justify-center rounded border border-[#DFDBD2] bg-white p-8 text-center shadow-[0_14px_38px_-12px_rgba(24,24,27,0.14)]">
-          <div className="max-w-sm space-y-3">
-            <p className="font-editorial text-2xl font-semibold text-[#18181B]">
-              Your Print-Ready Sheet
-            </p>
-            <p className="text-xs leading-relaxed text-[#52525B]">
-              Upload or paste your resume and target job description on the left, or load a sample
-              to preview the live paper layout immediately.
-            </p>
-            {onLoadSample && (
-              <button
-                type="button"
-                onClick={onLoadSample}
-                className="mt-2 inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-md bg-[#9F1239] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#881337]"
+      {resume && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E5E0D8] bg-white px-3 py-2 text-[11px]">
+          <span className="font-semibold text-[#52525B]">Readiness:</span>
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { label: 'Name & Contact', ok: Boolean(resume.contact.name.trim() && resume.contact.email.trim()) },
+              { label: 'Summary', ok: resume.summary.trim().length >= 25 },
+              {
+                label: 'Quantified Impact',
+                ok: resume.experience.some((e) => e.bullets.some((b) => /\d+%|\$\d+|\d+x|\d+ms|\d+/.test(b))),
+              },
+              { label: 'Ready to Download', ok: resume.experience.length > 0 && resume.skills.categories.length > 0 },
+            ].map((item) => (
+              <span
+                key={item.label}
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${
+                  item.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-[#FAF8F5] text-[#71717A]'
+                }`}
               >
-                Load Sample &amp; Preview Sheet
-              </button>
-            )}
+                <span>{item.ok ? '✓' : '○'}</span>
+                {item.label}
+              </span>
+            ))}
+          </div>
+          {onUpdateResume && (
+            <span className="hidden text-[10px] text-[#71717A] lg:inline">
+              Click any text on the sheet to edit
+            </span>
+          )}
+        </div>
+      )}
+
+      {!resume ? (
+        <div className="mx-auto flex min-h-[600px] max-w-[760px] flex-col items-center justify-center rounded-lg border border-[#DFDBD2] bg-white p-6 text-center shadow-[0_14px_38px_-12px_rgba(24,24,27,0.14)] sm:p-10">
+          <div className="w-full max-w-xl space-y-5">
+            <div className="space-y-2">
+              <p className="font-editorial text-2xl font-bold text-[#18181B]">
+                Welcome to FolioPress
+              </p>
+              <p className="text-xs leading-relaxed text-[#52525B]">
+                Choose how you want to start. You can switch templates, click any text to edit, and export to PDF in under 2 minutes.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-3 text-left sm:grid-cols-3">
+              <div className="rounded-lg border border-[#E5E0D8] bg-[#FAF8F5] p-4">
+                <p className="text-xs font-bold text-[#18181B]">1. Have a Resume?</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-[#52525B]">
+                  Upload PDF/DOCX or paste your text in the left panel, then click Analyze.
+                </p>
+              </div>
+              {onOpenWizard && (
+                <button
+                  type="button"
+                  onClick={onOpenWizard}
+                  className="cursor-pointer rounded-lg border border-[#9F1239]/30 bg-[#FFF1F2]/50 p-4 text-left transition hover:border-[#9F1239] hover:bg-[#FFF1F2]"
+                >
+                  <p className="text-xs font-bold text-[#9F1239]">2. Start from Zero</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-[#52525B]">
+                    Answer 4 quick guided steps to build a complete resume draft.
+                  </p>
+                </button>
+              )}
+              {onLoadSample && (
+                <button
+                  type="button"
+                  onClick={onLoadSample}
+                  className="cursor-pointer rounded-lg border border-[#18181B]/20 bg-white p-4 text-left transition hover:border-[#18181B] hover:bg-[#FAF8F5]"
+                >
+                  <p className="text-xs font-bold text-[#18181B]">3. Try a Sample</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-[#52525B]">
+                    Load an example resume right now and explore all 30 templates.
+                  </p>
+                </button>
+              )}
+            </div>
           </div>
         </div>
       ) : (

@@ -19,6 +19,7 @@ import { ClarifyingQuestions } from './components/ClarifyingQuestions';
 import { CoverLetterPanel } from './components/CoverLetterPanel';
 import { DiffView } from './components/DiffView';
 import { ExecutiveBriefPanel } from './components/ExecutiveBriefPanel';
+import { GuidedTourModal } from './components/GuidedTourModal';
 import { InputPanel } from './components/InputPanel';
 import { InterviewPrepPanel } from './components/InterviewPrepPanel';
 import { JobTrackerPanel } from './components/JobTrackerPanel';
@@ -47,6 +48,20 @@ export function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [showWizard, setShowWizard] = useState(false);
   const [showVersionDiff, setShowVersionDiff] = useState(false);
+  const [experienceMode, setExperienceMode] = useState<'guided' | 'pro'>(() => {
+    try {
+      return localStorage.getItem('foliopress_exp_mode_v1') === 'pro' ? 'pro' : 'guided';
+    } catch {
+      return 'guided';
+    }
+  });
+  const [showTour, setShowTour] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('foliopress_tour_seen_v1') !== '1';
+    } catch {
+      return false;
+    }
+  });
   const [themeMode, setThemeMode] = useState<'light' | 'dark'>('light');
   const importInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -71,6 +86,16 @@ export function App() {
       <StudioHeader
         workspaceMode={workspaceMode}
         onWorkspaceModeChange={setWorkspaceMode}
+        experienceMode={experienceMode}
+        onExperienceModeChange={(mode) => {
+          setExperienceMode(mode);
+          try {
+            localStorage.setItem('foliopress_exp_mode_v1', mode);
+          } catch {
+            // ignore storage errors
+          }
+        }}
+        onOpenTour={() => setShowTour(true)}
         hasResumeText={Boolean(ws.resumeText.trim())}
         hasGapAnalysis={Boolean(ws.gapAnalysis)}
         hasTailoredResume={Boolean(ws.tailoredResume)}
@@ -311,7 +336,7 @@ export function App() {
                       }`}
                     >
                       <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                      Preview
+                      {experienceMode === 'guided' ? 'Resume Preview' : 'Preview'}
                     </button>
                     <button
                       type="button"
@@ -325,7 +350,7 @@ export function App() {
                       }`}
                     >
                       <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      YAML
+                      {experienceMode === 'guided' ? 'Code View' : 'YAML'}
                     </button>
                     <button
                       type="button"
@@ -339,7 +364,7 @@ export function App() {
                       }`}
                     >
                       <FileDiff className="h-3.5 w-3.5" aria-hidden="true" />
-                      Diff ({ws.changes.length})
+                      {experienceMode === 'guided' ? `Changes (${ws.changes.length})` : `Diff (${ws.changes.length})`}
                     </button>
                     <button
                       type="button"
@@ -353,7 +378,7 @@ export function App() {
                       }`}
                     >
                       <FileSearch className="h-3.5 w-3.5" aria-hidden="true" />
-                      ATS Parser
+                      {experienceMode === 'guided' ? 'Bot Check' : 'ATS Parser'}
                     </button>
                   </div>
 
@@ -429,6 +454,8 @@ export function App() {
                     onRedo={ws.handleRedo}
                     onFitToOnePage={ws.handleFitToOnePage}
                     onOpenDiffModal={() => setShowVersionDiff(true)}
+                    experienceMode={experienceMode}
+                    onOpenWizard={() => setShowWizard(true)}
                   />
                 )}
                 {ws.activeTab === 'yaml' && (
@@ -455,6 +482,19 @@ export function App() {
         open={showWizard}
         onClose={() => setShowWizard(false)}
         onComplete={ws.handleWizardComplete}
+      />
+      <GuidedTourModal
+        open={showTour}
+        onClose={(dontShowAgain) => {
+          setShowTour(false);
+          if (dontShowAgain) {
+            try {
+              localStorage.setItem('foliopress_tour_seen_v1', '1');
+            } catch {
+              // ignore storage errors
+            }
+          }
+        }}
       />
       {ws.activeResume && (
         <VersionDiffModal

@@ -1,9 +1,12 @@
-import { Bookmark, Moon, SlidersHorizontal, Sun } from 'lucide-react';
+import { Bookmark, HelpCircle, Moon, SlidersHorizontal, Sun } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 interface StudioHeaderProps {
   workspaceMode: 'studio' | 'career';
   onWorkspaceModeChange: (mode: 'studio' | 'career') => void;
+  experienceMode: 'guided' | 'pro';
+  onExperienceModeChange: (mode: 'guided' | 'pro') => void;
+  onOpenTour: () => void;
   hasResumeText: boolean;
   hasGapAnalysis: boolean;
   hasTailoredResume: boolean;
@@ -23,6 +26,9 @@ interface StudioHeaderProps {
 export function StudioHeader({
   workspaceMode,
   onWorkspaceModeChange,
+  experienceMode,
+  onExperienceModeChange,
+  onOpenTour,
   hasResumeText,
   hasGapAnalysis,
   hasTailoredResume,
@@ -123,6 +129,35 @@ export function StudioHeader({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Interface complexity"
+            className="inline-flex items-center rounded-lg border border-[#D6D0C4] bg-[#F3F0EA] p-0.5"
+          >
+            {(['guided', 'pro'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => onExperienceModeChange(m)}
+                className={`min-h-[32px] cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-semibold capitalize transition ${
+                  experienceMode === m
+                    ? 'bg-white text-[#18181B] shadow-xs'
+                    : 'text-[#52525B] hover:text-[#18181B]'
+                }`}
+              >
+                {m === 'guided' ? 'Guided' : 'Pro'}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={onOpenTour}
+            title="Open 4-step Quick Start Guide"
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-md border border-[#D6D0C4] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] sm:min-h-[36px]"
+          >
+            <HelpCircle className="h-3.5 w-3.5 text-[#9F1239]" aria-hidden="true" />
+            Guide
+          </button>
           <button
             type="button"
             onClick={onSaveVersion}
