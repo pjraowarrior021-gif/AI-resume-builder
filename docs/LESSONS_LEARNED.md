@@ -21,3 +21,7 @@ This document records concrete mistakes discovered during development and the ma
 ## 5. Keep Preview Editing & Profile Photo Upload 1-Click Discoverable
 - **Mistake**: Requiring users to toggle a hidden toolbar button for limited inline editing, and making the profile initials badge non-interactive.
 - **Rule**: Allow clicking any text or photo slot directly on the resume sheet to edit or upload a profile photo, and embed uploaded JPEG avatars into both the preview and exported PDFs.
+
+## 6. Always Audit Every Layout Mode & Generate `templates.json` from the Frontend TS Registry
+- **Mistake**: `dark-noir`, `swiss-grid`, `diagonal-split`, `banner-two-col` tinted aside, and `pills`/`grid-2`/`grid-3` skill styles were not all individually asserted against `ResumePreview.tsx` in the PDF parity test.
+- **Rule**: Generate `netlify/functions/templates.json` directly from `frontend/src/constants/templateRegistry.ts` via `esbuild`, and run a 30-template assertion loop verifying each template's `layoutMode`, `sidebarHex`/`secondaryHex`, `photoStyle`, and persona text in the exported PDF.

@@ -45,6 +45,7 @@ function sanitizePdfText(input) {
     .replace(/\u2013/g, '-')
     .replace(/\u2026/g, '...')
     .replace(/\u2022/g, '*')
+    .replace(/\u00B7/g, '|')
     .replace(/\u00A0/g, ' ')
     .replace(/[^\x20-\x7E\n]/g, '')
     .replace(/\\/g, '\\\\')
@@ -104,12 +105,12 @@ function wrapText(text, maxWidth, fontSize, isBold = false) {
 
 function getDensityMetrics(density) {
   if (density === 'compact') {
-    return { margin: 36, bodySize: 9.2, smallSize: 8.3, headingSize: 10.2, lineHeight: 12.2, sectionGap: 10, itemGap: 6 };
+    return { margin: 36, bodySize: 9.1, smallSize: 8.2, headingSize: 10.0, lineHeight: 12.0, sectionGap: 10, itemGap: 5.5 };
   }
   if (density === 'airy') {
-    return { margin: 46, bodySize: 10.2, smallSize: 9.0, headingSize: 11.2, lineHeight: 14.2, sectionGap: 15, itemGap: 9 };
+    return { margin: 46, bodySize: 10.1, smallSize: 8.9, headingSize: 11.0, lineHeight: 14.0, sectionGap: 14, itemGap: 8.5 };
   }
-  return { margin: 40, bodySize: 9.6, smallSize: 8.5, headingSize: 10.8, lineHeight: 13.2, sectionGap: 12, itemGap: 7.5 };
+  return { margin: 40, bodySize: 9.5, smallSize: 8.4, headingSize: 10.6, lineHeight: 13.0, sectionGap: 12, itemGap: 7 };
 }
 
 class PdfDocBuilder {
@@ -124,12 +125,77 @@ class PdfDocBuilder {
     this.newPage();
   }
 
+  newPage() {
+    if (this.currentOps.length > 0 || this.pages.length === 0) {
+      this.currentOps = [];
+      this.pages.push(this.currentOps);
+      this.paintPageBackdrop();
+    }
+  }
+
+  paintPageBackdrop() {
+    if (this.style.layout === 'dark-noir') {
+      this.rect(0, 0, this.pageW, this.pageH, hexToRgb(this.style.sidebar || '#0D1117'));
+    } else if (this.style.paperTint) {
+      this.rect(0, 0, this.pageW, this.pageH, hexToRgb(this.style.paperTint));
+    }
+
+    if (['dark-sidebar', 'left-sidebar', 'diagonal-split'].includes(this.style.layout)) {
+      this.rect(0, 0, 194, this.pageH, hexToRgb(this.style.sidebar));
+      if (this.style.layout === 'diagonal-split') {
+        const accentRgb = hexToRgb(this.style.accent);
+        this.currentOps.push(
+          `${rgbFill(accentRgb)} 0 ${this.pageH.toFixed(2)} m 54 ${this.pageH.toFixed(2)} l 0 ${(this.pageH - 54).toFixed(2)} l h f`,
+        );
+      }
+    } else if (this.style.layout === 'right-sidebar') {
+      this.rect(this.pageW - 194, 0, 194, this.pageH, hexToRgb(this.style.sidebar));
+    }
+  }
+
+  rect(x, y, w, h, rgb) {
+    this.currentOps.push(`${rgbFill(rgb)} ${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+  }
+
+  rectStroke(x, y, w, h, fillRgb, strokeRgb, width = 1.0) {
+    this.currentOps.push(`${width.toFixed(2)} w ${rgbFill(fillRgb)} ${rgbStroke(strokeRgb)} ${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re B`);
+  }
+
+  circle(cx, cy, r, fillRgb, strokeRgb = null, width = 1.2) {
+    const k = 0.5522847498 * r;
+    const ops = [
+      `${rgbFill(fillRgb)}`,
+      strokeRgb ? `${width.toFixed(2)} w ${rgbStroke(strokeRgb)}` : '',
+      `${(cx + r).toFixed(2)} ${cy.toFixed(2)} m`,
+      `${(cx + r).toFixed(2)} ${(cy + k).toFixed(2)} ${(cx + k).toFixed(2)} ${(cy + r).toFixed(2)} ${cx.toFixed(2)} ${(cy + r).toFixed(2)} c`,
+      `${(cx - k).toFixed(2)} ${(cy + r).toFixed(2)} ${(cx - r).toFixed(2)} ${(cy + k).toFixed(2)} ${(cx - r).toFixed(2)} ${cy.toFixed(2)} c`,
+      `${(cx - r).toFixed(2)} ${(cy - k).toFixed(2)} ${(cx - k).toFixed(2)} ${(cy - r).toFixed(2)} ${cx.toFixed(2)} ${(cy - r).toFixed(2)} c`,
+      `${(cx + k).toFixed(2)} ${(cy - r).toFixed(2)} ${(cx + r).toFixed(2)} ${(cy - k).toFixed(2)} ${(cx + r).toFixed(2)} ${cy.toFixed(2)} c`,
+      strokeRgb ? 'B' : 'f',
+    ].filter(Boolean);
+    this.currentOps.push(ops.join(' '));
+  }
+
+  line(x1, y1, x2, y2, rgb, width = 0.85) {
+    this.currentOps.push(`${width.toFixed(2)} w ${rgbStroke(rgb)} ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S`);
+  }
+
+  text(str, x, y, size, rgb, variant = 'regular') {
+    const clean = sanitizePdfText(str);
+    if (!clean) return;
+    let fontRef = '/F1';
+    if (variant === 'bold') fontRef = this.isSerif ? '/F4' : '/F2';
+    else if (variant === 'italic') fontRef = '/F3';
+    else if (variant === 'sans-bold') fontRef = '/F2';
+    else if (variant === 'sans') fontRef = '/F1';
+    this.currentOps.push(`BT ${fontRef} ${size.toFixed(2)} Tf ${rgbFill(rgb)} ${x.toFixed(2)} ${y.toFixed(2)} Td (${clean}) Tj ET`);
+  }
+
   addJpegImage(dataUrl) {
     if (typeof dataUrl !== 'string') return null;
     const match = dataUrl.match(/^data:image\/jpe?g;base64,(.+)$/i);
     if (!match) return null;
     const bytes = Uint8Array.from(atob(match[1]), (c) => c.charCodeAt(0));
-    // Parse SOF0/SOF2 dimensions
     let w = 256;
     let h = 256;
     let i = 2;
@@ -176,63 +242,6 @@ class PdfDocBuilder {
     } else {
       this.currentOps.push(`1.50 w ${rgbStroke(strokeRgb)} ${x} ${y} ${d} ${d} re S`);
     }
-  }
-
-  newPage() {
-    if (this.currentOps.length > 0 || this.pages.length === 0) {
-      this.currentOps = [];
-      this.pages.push(this.currentOps);
-      this.paintPageBackdrop();
-    }
-  }
-
-  paintPageBackdrop() {
-    if (this.style.layout === 'dark-noir') {
-      this.rect(0, 0, this.pageW, this.pageH, hexToRgb('#0D0D12'));
-    }
-    if (['dark-sidebar', 'left-sidebar', 'diagonal-split'].includes(this.style.layout)) {
-      this.rect(0, 0, 194, this.pageH, hexToRgb(this.style.sidebar));
-    } else if (this.style.layout === 'right-sidebar') {
-      this.rect(this.pageW - 194, 0, 194, this.pageH, hexToRgb(this.style.sidebar));
-    }
-  }
-
-  rect(x, y, w, h, rgb) {
-    this.currentOps.push(`${rgbFill(rgb)} ${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
-  }
-
-  rectStroke(x, y, w, h, fillRgb, strokeRgb, width = 1.2) {
-    this.currentOps.push(`${width.toFixed(2)} w ${rgbFill(fillRgb)} ${rgbStroke(strokeRgb)} ${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re B`);
-  }
-
-  circle(cx, cy, r, fillRgb, strokeRgb = null, width = 1.2) {
-    const k = 0.5522847498 * r;
-    const ops = [
-      `${rgbFill(fillRgb)}`,
-      strokeRgb ? `${width.toFixed(2)} w ${rgbStroke(strokeRgb)}` : '',
-      `${(cx + r).toFixed(2)} ${cy.toFixed(2)} m`,
-      `${(cx + r).toFixed(2)} ${(cy + k).toFixed(2)} ${(cx + k).toFixed(2)} ${(cy + r).toFixed(2)} ${cx.toFixed(2)} ${(cy + r).toFixed(2)} c`,
-      `${(cx - k).toFixed(2)} ${(cy + r).toFixed(2)} ${(cx - r).toFixed(2)} ${(cy + k).toFixed(2)} ${(cx - r).toFixed(2)} ${cy.toFixed(2)} c`,
-      `${(cx - r).toFixed(2)} ${(cy - k).toFixed(2)} ${(cx - k).toFixed(2)} ${(cy - r).toFixed(2)} ${cx.toFixed(2)} ${(cy - r).toFixed(2)} c`,
-      `${(cx + k).toFixed(2)} ${(cy - r).toFixed(2)} ${(cx + r).toFixed(2)} ${(cy - k).toFixed(2)} ${(cx + r).toFixed(2)} ${cy.toFixed(2)} c`,
-      strokeRgb ? 'B' : 'f',
-    ].filter(Boolean);
-    this.currentOps.push(ops.join(' '));
-  }
-
-  line(x1, y1, x2, y2, rgb, width = 0.85) {
-    this.currentOps.push(`${width.toFixed(2)} w ${rgbStroke(rgb)} ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S`);
-  }
-
-  text(str, x, y, size, rgb, variant = 'regular') {
-    const clean = sanitizePdfText(str);
-    if (!clean) return;
-    let fontRef = '/F1';
-    if (variant === 'bold') fontRef = this.isSerif ? '/F4' : '/F2';
-    else if (variant === 'italic') fontRef = '/F3';
-    else if (variant === 'sans-bold') fontRef = '/F2';
-    else if (variant === 'sans') fontRef = '/F1';
-    this.currentOps.push(`BT ${fontRef} ${size.toFixed(2)} Tf ${rgbFill(rgb)} ${x.toFixed(2)} ${y.toFixed(2)} Td (${clean}) Tj ET`);
   }
 
   buildBytes() {
@@ -282,12 +291,10 @@ class PdfDocBuilder {
       byteLen += b.length;
     };
 
-    // Emit objects 1..7
     for (let i = 0; i < 7; i += 1) {
       offsets.push(byteLen);
       pushAscii(`${objs[i]}\n`);
     }
-    // Emit image XObjects (objs 8..)
     for (const im of imageObjEntries) {
       offsets.push(byteLen);
       pushAscii(`${im.objNum} 0 obj << /Type /XObject /Subtype /Image /Width ${im.width} /Height ${im.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >> stream\n`);
@@ -295,7 +302,6 @@ class PdfDocBuilder {
       byteLen += im.bytes.length;
       pushAscii('\nendstream endobj\n');
     }
-    // Emit remaining page & content objects
     for (let i = 7; i < objs.length; i += 1) {
       offsets.push(byteLen);
       pushAscii(`${objs[i]}\n`);
@@ -320,15 +326,15 @@ class PdfDocBuilder {
 }
 
 function getInitials(name) {
-  const parts = String(name || 'AR').trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'AR';
+  const parts = String(name || 'CV').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'CV';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 function drawMonogram(doc, cx, cy, r, initials, photoStyle, accentRgb, isDarkBg, avatarDataUrl = null) {
   if (photoStyle === 'none' && !avatarDataUrl) return;
-  const strokeRgb = isDarkBg ? [0.75, 0.85, 0.90] : [1, 1, 1];
+  const strokeRgb = isDarkBg ? [0.78, 0.86, 0.92] : [1, 1, 1];
   if (avatarDataUrl) {
     const imgName = doc.addJpegImage(avatarDataUrl);
     if (imgName) {
@@ -342,9 +348,9 @@ function drawMonogram(doc, cx, cy, r, initials, photoStyle, accentRgb, isDarkBg,
   } else {
     doc.rectStroke(cx - r, cy - r, r * 2, r * 2, fillRgb, strokeRgb, 1.5);
   }
-  const fontSize = 17;
+  const fontSize = 16;
   const w = estimateTextWidth(initials, fontSize, true);
-  doc.text(initials, cx - w / 2, cy - 6, fontSize, [1, 1, 1], 'sans-bold');
+  doc.text(initials, cx - w / 2, cy - 5.5, fontSize, [1, 1, 1], 'sans-bold');
 }
 
 function buildContactItems(contact) {
@@ -361,11 +367,44 @@ function buildContactItems(contact) {
   return items;
 }
 
+function renderImpactStripPdf(doc, resume, x, y, width, style, accentRgb, isDark) {
+  if (!style.showKpiStrip) return y;
+  const allBullets = [
+    ...(Array.isArray(resume.experience) ? resume.experience.flatMap((e) => e.bullets || []) : []),
+    ...(Array.isArray(resume.projects) ? resume.projects.flatMap((p) => p.bullets || []) : []),
+  ];
+  const metrics = [];
+  for (const b of allBullets) {
+    const m = String(b || '').match(/(\$?\d[\d,.]*%|\$\d[\d,.]*[KMB]?|\d+x|\d+\s*ms|\d+\s*TPS)/i);
+    if (m) {
+      const label = String(b).replace(m[0], '').trim().slice(0, 22);
+      metrics.push({ val: m[0], label: label || 'Impact' });
+    }
+    if (metrics.length >= 3) break;
+  }
+  if (metrics.length === 0) return y;
+
+  const boxGap = 8;
+  const boxW = (width - boxGap * (metrics.length - 1)) / metrics.length;
+  const boxH = 30;
+  const bgRgb = isDark ? [0.12, 0.16, 0.22] : hexToRgb(style.secondary || '#F8FAFC');
+  const labelRgb = isDark ? [0.78, 0.84, 0.90] : [0.35, 0.40, 0.46];
+
+  metrics.forEach((m, idx) => {
+    const bx = x + idx * (boxW + boxGap);
+    doc.rectStroke(bx, y - boxH, boxW, boxH, bgRgb, accentRgb, 0.6);
+    doc.text(m.val, bx + 6, y - 13, 10.5, accentRgb, 'sans-bold');
+    doc.text(m.label.toUpperCase(), bx + 6, y - 24, 6.8, labelRgb, 'sans');
+  });
+
+  return y - boxH - 12;
+}
+
 function renderSectionHeader(doc, title, x, y, width, metrics, accentRgb, isDarkBg) {
   const headerRgb = isDarkBg ? [0.95, 0.97, 0.99] : accentRgb;
   doc.text(title.toUpperCase(), x, y, metrics.headingSize, headerRgb, 'sans-bold');
   const ruleY = y - 4.5;
-  doc.line(x, ruleY, x + width, ruleY, isDarkBg ? [0.35, 0.50, 0.56] : accentRgb, 0.95);
+  doc.line(x, ruleY, x + width, ruleY, isDarkBg ? [0.35, 0.50, 0.56] : accentRgb, 0.9);
   return y - (metrics.lineHeight + 5);
 }
 
@@ -504,9 +543,9 @@ function renderSectionContent(doc, sectionKey, resume, col, metrics, style, acce
     ensureSpace(metrics.lineHeight * 3);
     col.y = renderSectionHeader(doc, 'Skills', col.x, col.y, col.w, metrics, accentRgb, isDarkCol);
 
-    if (style.skillStyle === 'bars' && col.isSidebar) {
-      const barRgb = isDarkCol ? [0.06, 0.62, 0.56] : accentRgb;
-      const trackRgb = isDarkCol ? [0.78, 0.88, 0.90] : [0.88, 0.90, 0.94];
+    if (style.skillStyle === 'bars') {
+      const barRgb = isDarkCol ? [0.16, 0.72, 0.62] : accentRgb;
+      const trackRgb = isDarkCol ? [0.25, 0.34, 0.40] : [0.88, 0.90, 0.94];
       allItems.slice(0, 10).forEach((skill, idx) => {
         ensureSpace(20);
         doc.text(skill, col.x, col.y, metrics.smallSize, textRgb, 'sans-bold');
@@ -516,6 +555,45 @@ function renderSectionContent(doc, sectionKey, resume, col, metrics, style, acce
         doc.rect(col.x, barY, col.w * pct, 3.8, barRgb);
         col.y -= 17;
       });
+    } else if (style.skillStyle === 'pills') {
+      const pillBg = isDarkCol ? [0.14, 0.18, 0.26] : hexToRgb(style.secondary || '#F1F5F9');
+      let px = col.x;
+      const pillH = 14;
+      const pillGap = 5;
+      for (const item of allItems) {
+        const w = estimateTextWidth(item, metrics.smallSize, false) + 12;
+        if (px + w > col.x + col.w && px > col.x) {
+          px = col.x;
+          col.y -= pillH + 4;
+          ensureSpace(pillH + 4);
+        }
+        doc.rectStroke(px, col.y - 3, w, pillH, pillBg, accentRgb, 0.6);
+        doc.text(item, px + 6, col.y + 1, metrics.smallSize, textRgb, 'sans');
+        px += w + pillGap;
+      }
+      col.y -= pillH + 2;
+    } else if ((style.skillStyle === 'grid-2' || style.skillStyle === 'grid-3') && categories && categories.length > 0) {
+      const colsCount = style.skillStyle === 'grid-3' ? 3 : 2;
+      const colW = (col.w - (colsCount - 1) * 10) / colsCount;
+      for (let i = 0; i < categories.length; i += colsCount) {
+        const rowCats = categories.slice(i, i + colsCount);
+        let maxRowY = col.y;
+        rowCats.forEach((cat, ci) => {
+          const cx = col.x + ci * (colW + 10);
+          let cy = col.y;
+          if (cat.name) {
+            doc.text(cat.name, cx, cy, metrics.smallSize, accentRgb, 'sans-bold');
+            cy -= metrics.lineHeight;
+          }
+          const lines = wrapText((cat.items || []).join(', '), colW, metrics.smallSize, false);
+          for (const l of lines) {
+            doc.text(l, cx, cy, metrics.smallSize, textRgb, 'regular');
+            cy -= metrics.lineHeight - 1;
+          }
+          if (cy < maxRowY) maxRowY = cy;
+        });
+        col.y = maxRowY - 4;
+      }
     } else if (categories && categories.length > 0) {
       for (const cat of categories) {
         const items = Array.isArray(cat.items) ? cat.items.filter(Boolean).join(', ') : '';
@@ -565,15 +643,16 @@ function renderSectionContent(doc, sectionKey, resume, col, metrics, style, acce
   }
 }
 
-export function buildResumePdf(resume, template = 'executive', density = 'balanced', fontStyle = 'editorial') {
+export function buildResumePdf(resume, template = 'meridian-exec', density = 'balanced', fontStyle = 'editorial') {
   const safeResume = resume && typeof resume === 'object' ? resume : {};
   const style = TEMPLATE_STYLES[template] || TEMPLATE_STYLES['meridian-exec'] || {
-    accent: '#1D4ED8',
+    accent: '#1E3A8A',
     secondary: '#DBEAFE',
     sidebar: '#FFFFFF',
     layout: 'single-column',
+    headerStyle: 'classic-rule',
     photoStyle: 'none',
-    skillStyle: 'pills',
+    skillStyle: 'list',
     timelineStyle: 'clean',
     defaultOrder: DEFAULT_ORDER,
     sidebarSections: [],
@@ -597,10 +676,8 @@ export function buildResumePdf(resume, template = 'executive', density = 'balanc
     ? safeResume.sectionOrder
     : (style.defaultOrder || DEFAULT_ORDER);
 
-  const isSidebarLayout = ['dark-sidebar', 'left-sidebar', 'right-sidebar', 'diagonal-split'].includes(style.layout);
-  const isBannerLayout = style.layout === 'banner-two-col';
-
-  if (isSidebarLayout) {
+  // 1. Sidebar layouts (dark-sidebar, left-sidebar, right-sidebar, diagonal-split)
+  if (['dark-sidebar', 'left-sidebar', 'right-sidebar', 'diagonal-split'].includes(style.layout)) {
     const sidebarOnRight = style.layout === 'right-sidebar';
     const sidebarW = 194;
     const sidebarPad = 20;
@@ -652,7 +729,8 @@ export function buildResumePdf(resume, template = 'executive', density = 'balanc
     doc.text(name, mainX, my, 24, accentRgb, 'bold');
     my -= 14;
     doc.line(mainX, my, mainX + mainW, my, accentRgb, 1.5);
-    my -= 20;
+    my -= 16;
+    my = renderImpactStripPdf(doc, safeResume, mainX, my, mainW, style, accentRgb, false);
 
     const mainCol = {
       x: mainX,
@@ -679,26 +757,38 @@ export function buildResumePdf(resume, template = 'executive', density = 'balanc
     return doc.buildBytes();
   }
 
-  if (isBannerLayout) {
-    const bannerH = 92;
+  // 2. Banner Two-Col (cobalt-wave, emerald-crest, plum-horizon)
+  if (style.layout === 'banner-two-col') {
+    const summaryLines = safeResume.summary
+      ? wrapText(safeResume.summary, doc.pageW - metrics.margin * 2 - 70, metrics.smallSize, false).slice(0, 3)
+      : [];
+    const bannerH = summaryLines.length > 0 ? 116 : 90;
     doc.rect(0, doc.pageH - bannerH, doc.pageW, bannerH, hexToRgb(style.sidebar || style.accent));
     if ((style.photoStyle && style.photoStyle !== 'none') || avatarDataUrl) {
       drawMonogram(doc, metrics.margin + 26, doc.pageH - 46, 24, getInitials(name), style.photoStyle, accentRgb, true, avatarDataUrl);
     }
-    const textStartX = style.photoStyle !== 'none' ? metrics.margin + 66 : metrics.margin;
-    doc.text(name, textStartX, doc.pageH - 42, 22, [1, 1, 1], 'bold');
+    const textStartX = (style.photoStyle !== 'none' || avatarDataUrl) ? metrics.margin + 66 : metrics.margin;
+    doc.text(name, textStartX, doc.pageH - 36, 22, [1, 1, 1], 'bold');
     const cLines = wrapText(contactItems.join('  |  '), doc.pageW - textStartX - metrics.margin, metrics.smallSize, false);
-    let cy = doc.pageH - 60;
+    let cy = doc.pageH - 52;
     for (const cl of cLines.slice(0, 2)) {
       doc.text(cl, textStartX, cy, metrics.smallSize, [0.92, 0.96, 0.99], 'regular');
+      cy -= 11;
+    }
+    cy -= 3;
+    for (const sl of summaryLines) {
+      doc.text(sl, textStartX, cy, metrics.smallSize, [0.96, 0.98, 1], 'regular');
       cy -= 11;
     }
 
     const sidebarSet = new Set(style.sidebarSections || ['skills', 'education', 'certifications']);
     const startY = doc.pageH - bannerH - 22;
-    const leftW = 175;
-    const rightX = metrics.margin + leftW + 22;
+    const leftW = 180;
+    const rightX = metrics.margin + leftW + 20;
     const rightW = doc.pageW - rightX - metrics.margin;
+
+    // Tinted aside card background matching preview
+    doc.rect(metrics.margin - 8, metrics.margin, leftW + 16, startY - metrics.margin + 12, hexToRgb(style.secondary || '#F8FAFC'));
 
     const sideCol = { x: metrics.margin, w: leftW, y: startY, isSidebar: true };
     for (const sec of sectionOrder) {
@@ -707,10 +797,11 @@ export function buildResumePdf(resume, template = 'executive', density = 'balanc
       }
     }
     doc.currentOps = doc.pages[0];
+    let mainY = renderImpactStripPdf(doc, safeResume, rightX, startY, rightW, style, accentRgb, false);
     const mainCol = {
       x: rightX,
       w: rightW,
-      y: startY,
+      y: mainY,
       pageIdx: 0,
       isSidebar: false,
       onPageOverflow: () => {
@@ -725,34 +816,166 @@ export function buildResumePdf(resume, template = 'executive', density = 'balanc
       },
     };
     for (const sec of sectionOrder) {
-      if (!sidebarSet.has(sec)) {
+      if (!sidebarSet.has(sec) && sec !== 'summary') {
         renderSectionContent(doc, sec, safeResume, mainCol, metrics, style, accentRgb, textRgb, mutedRgb, false);
       }
     }
     return doc.buildBytes();
   }
 
-  // Single-column / Ribbon / Swiss-grid / Dark-noir
+  // 3. Dark Noir (obsidian-neon, midnight-cyan, velvet-rose, graphite-amber, abyssal-violet)
+  if (style.layout === 'dark-noir') {
+    doc.rect(0, doc.pageH - 6, doc.pageW, 6, accentRgb);
+    let y = doc.pageH - 36;
+    doc.text(name, metrics.margin, y, 22, accentRgb, 'bold');
+    if ((style.photoStyle && style.photoStyle !== 'none') || avatarDataUrl) {
+      drawMonogram(doc, doc.pageW - metrics.margin - 24, y - 8, 22, getInitials(name), style.photoStyle, accentRgb, true, avatarDataUrl);
+    }
+    y -= 18;
+    const cLines = wrapText(contactItems.join('  |  '), doc.pageW - metrics.margin * 2 - 60, metrics.smallSize, false);
+    for (const cl of cLines) {
+      doc.text(cl, metrics.margin, y, metrics.smallSize, mutedRgb, 'regular');
+      y -= metrics.lineHeight - 1;
+    }
+    y -= 6;
+    doc.line(metrics.margin, y, doc.pageW - metrics.margin, y, accentRgb, 1.4);
+    y -= 14;
+    y = renderImpactStripPdf(doc, safeResume, metrics.margin, y, doc.pageW - metrics.margin * 2, style, accentRgb, true);
+
+    const asideSet = new Set(['skills', 'education', 'certifications', 'achievements']);
+    const leftW = 180;
+    const rightX = metrics.margin + leftW + 20;
+    const rightW = doc.pageW - rightX - metrics.margin;
+
+    // Subtle dark card border on left aside matching preview
+    doc.rectStroke(metrics.margin - 6, metrics.margin, leftW + 12, y - metrics.margin + 10, [0.09, 0.11, 0.16], [0.22, 0.26, 0.34], 0.6);
+
+    const sideCol = { x: metrics.margin, w: leftW, y, isSidebar: true };
+    for (const sec of sectionOrder) {
+      if (asideSet.has(sec)) {
+        renderSectionContent(doc, sec, safeResume, sideCol, metrics, style, accentRgb, textRgb, mutedRgb, true);
+      }
+    }
+    doc.currentOps = doc.pages[0];
+    const mainCol = {
+      x: rightX,
+      w: rightW,
+      y,
+      pageIdx: 0,
+      isSidebar: false,
+      onPageOverflow: () => {
+        if (mainCol.pageIdx + 1 < doc.pages.length) {
+          mainCol.pageIdx += 1;
+          doc.currentOps = doc.pages[mainCol.pageIdx];
+        } else {
+          doc.newPage();
+          mainCol.pageIdx = doc.pages.length - 1;
+        }
+        mainCol.y = doc.pageH - metrics.margin;
+      },
+    };
+    for (const sec of sectionOrder) {
+      if (!asideSet.has(sec)) {
+        renderSectionContent(doc, sec, safeResume, mainCol, metrics, style, accentRgb, textRgb, mutedRgb, true);
+      }
+    }
+    return doc.buildBytes();
+  }
+
+  // 4. Swiss Grid (swiss-bauhaus, blueprint-cad, kernel-terminal, vector-indigo, cobalt-matrix)
+  if (style.layout === 'swiss-grid') {
+    const contentW = doc.pageW - metrics.margin * 2;
+    const headerH = 58;
+    const headerTop = doc.pageH - metrics.margin;
+    doc.rect(metrics.margin - 8, headerTop - headerH, contentW + 16, headerH, hexToRgb(style.secondary || '#F3F4F6'));
+    doc.line(metrics.margin - 8, headerTop - headerH, metrics.margin + contentW + 8, headerTop - headerH, accentRgb, 1.5);
+
+    doc.text(name, metrics.margin + 2, headerTop - 22, 20, [0.09, 0.11, 0.15], 'bold');
+    const cLines = wrapText(contactItems.join('  |  '), contentW - 60, metrics.smallSize, false);
+    let cy = headerTop - 38;
+    for (const cl of cLines.slice(0, 2)) {
+      doc.text(cl, metrics.margin + 2, cy, metrics.smallSize, mutedRgb, 'regular');
+      cy -= 10;
+    }
+    if ((style.photoStyle && style.photoStyle !== 'none') || avatarDataUrl) {
+      drawMonogram(doc, doc.pageW - metrics.margin - 20, headerTop - 29, 20, getInitials(name), style.photoStyle, accentRgb, false, avatarDataUrl);
+    }
+
+    const startY = headerTop - headerH - 18;
+    const leftW = (contentW - 22) * 0.44;
+    const rightX = metrics.margin + leftW + 22;
+    const rightW = contentW - leftW - 22;
+    const leftSet = new Set(style.sidebarSections || ['skills', 'education', 'certifications']);
+
+    const leftCol = { x: metrics.margin, w: leftW, y: startY, isSidebar: true };
+    for (const sec of sectionOrder) {
+      if (leftSet.has(sec)) {
+        renderSectionContent(doc, sec, safeResume, leftCol, metrics, style, accentRgb, textRgb, mutedRgb, false);
+      }
+    }
+    doc.currentOps = doc.pages[0];
+    const rightCol = {
+      x: rightX,
+      w: rightW,
+      y: startY,
+      pageIdx: 0,
+      isSidebar: false,
+      onPageOverflow: () => {
+        if (rightCol.pageIdx + 1 < doc.pages.length) {
+          rightCol.pageIdx += 1;
+          doc.currentOps = doc.pages[rightCol.pageIdx];
+        } else {
+          doc.newPage();
+          rightCol.pageIdx = doc.pages.length - 1;
+        }
+        rightCol.y = doc.pageH - metrics.margin;
+      },
+    };
+    for (const sec of sectionOrder) {
+      if (!leftSet.has(sec)) {
+        renderSectionContent(doc, sec, safeResume, rightCol, metrics, style, accentRgb, textRgb, mutedRgb, false);
+      }
+    }
+    return doc.buildBytes();
+  }
+
+  // 5. Single-column & Ribbon (meridian-exec, bordeaux-counsel, charcoal-board, sovereign-gold, alpine-slate, oxford-press, cambridge-latex, harvard-monograph, monocle-ink, vermilion-folio)
   const contentW = doc.pageW - metrics.margin * 2;
   let y = doc.pageH - metrics.margin;
 
   if (style.layout === 'ribbon-single') {
     doc.rect(0, doc.pageH - 12, doc.pageW, 12, accentRgb);
+    if (style.headerStyle === 'left-spine') {
+      doc.rect(metrics.margin - 10, doc.pageH - 72, 4, 48, accentRgb);
+    } else if (style.headerStyle === 'split-band') {
+      doc.rect(metrics.margin - 8, doc.pageH - 78, contentW + 16, 54, hexToRgb(style.secondary || '#F1F5F9'));
+    }
+  } else if (style.headerStyle === 'left-spine') {
     doc.rect(metrics.margin - 10, doc.pageH - 72, 4, 48, accentRgb);
-  } else if (isDarkPage) {
-    doc.rect(0, doc.pageH - 8, doc.pageW, 8, accentRgb);
   }
 
-  doc.text(name, metrics.margin, y, 22, isDarkPage ? [0.97, 0.98, 1] : accentRgb, 'bold');
+  const isCentered = style.headerStyle === 'centered-serif' && !avatarDataUrl;
+  if (isCentered) {
+    const nw = estimateTextWidth(name, 22, true);
+    doc.text(name, (doc.pageW - nw) / 2, y, 22, [0.09, 0.11, 0.15], 'bold');
+  } else {
+    doc.text(name, metrics.margin, y, 22, [0.09, 0.11, 0.15], 'bold');
+  }
   y -= 18;
   const contactLines = wrapText(contactItems.join('  |  '), contentW, metrics.smallSize, false);
   for (const cl of contactLines) {
-    doc.text(cl, metrics.margin, y, metrics.smallSize, mutedRgb, 'regular');
+    if (isCentered) {
+      const cw = estimateTextWidth(cl, metrics.smallSize, false);
+      doc.text(cl, (doc.pageW - cw) / 2, y, metrics.smallSize, mutedRgb, 'regular');
+    } else {
+      doc.text(cl, metrics.margin, y, metrics.smallSize, mutedRgb, 'regular');
+    }
     y -= metrics.lineHeight - 1;
   }
   y -= 4;
   doc.line(metrics.margin, y, doc.pageW - metrics.margin, y, accentRgb, 1.2);
   y -= metrics.sectionGap + 2;
+  y = renderImpactStripPdf(doc, safeResume, metrics.margin, y, contentW, style, accentRgb, false);
 
   const col = {
     x: metrics.margin,
@@ -766,7 +989,7 @@ export function buildResumePdf(resume, template = 'executive', density = 'balanc
   };
 
   for (const sec of sectionOrder) {
-    renderSectionContent(doc, sec, safeResume, col, metrics, style, accentRgb, textRgb, mutedRgb, isDarkPage);
+    renderSectionContent(doc, sec, safeResume, col, metrics, style, accentRgb, textRgb, mutedRgb, false);
   }
 
   return doc.buildBytes();
