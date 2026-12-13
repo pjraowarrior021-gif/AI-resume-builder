@@ -1,5 +1,5 @@
-import { ArrowDown, ArrowUp, Check, Eye, Globe, Pencil, Sparkles, ZoomIn, ZoomOut } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowDown, ArrowUp, Camera, Check, Eye, Globe, Pencil, Plus, Sparkles, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { rewriteBullet, rewriteSummary } from '../api/client';
 import { getTemplateConfig } from '../constants/templateRegistry';
 import { downloadWebFolioHtml } from '../utils/webFolioExport';
@@ -87,6 +87,7 @@ export function ResumePreview({
   const [activeBulletAi, setActiveBulletAi] = useState<string | null>(null);
   const [bulletAiLoading, setBulletAiLoading] = useState(false);
   const [bulletAiData, setBulletAiData] = useState<BulletRewriteResponse | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleRewriteSummaryTone = async (tone: SummaryTone) => {
     if (!resume || !onUpdateResume) return;
@@ -194,6 +195,76 @@ export function ResumePreview({
     onUpdateResume({ ...resume, projects: nextProj });
   };
 
+  const updateContactField = (field: 'email' | 'phone' | 'location', value: string) => {
+    if (!resume || !onUpdateResume) return;
+    onUpdateResume({ ...resume, contact: { ...resume.contact, [field]: value } });
+  };
+
+  const updateExpField = (
+    expIdx: number,
+    field: 'role' | 'company' | 'startDate' | 'endDate' | 'location',
+    value: string,
+  ) => {
+    if (!resume || !onUpdateResume) return;
+    const nextExp = resume.experience.map((exp, i) => (i === expIdx ? { ...exp, [field]: value } : exp));
+    onUpdateResume({ ...resume, experience: nextExp });
+  };
+
+  const addExpBullet = (expIdx: number) => {
+    if (!resume || !onUpdateResume) return;
+    const nextExp = resume.experience.map((exp, i) =>
+      i === expIdx ? { ...exp, bullets: [...exp.bullets, 'Delivered measurable impact...'] } : exp,
+    );
+    onUpdateResume({ ...resume, experience: nextExp });
+  };
+
+  const removeExpBullet = (expIdx: number, bulletIdx: number) => {
+    if (!resume || !onUpdateResume) return;
+    const nextExp = resume.experience.map((exp, i) =>
+      i === expIdx ? { ...exp, bullets: exp.bullets.filter((_, bi) => bi !== bulletIdx) } : exp,
+    );
+    onUpdateResume({ ...resume, experience: nextExp });
+  };
+
+  const processAvatarFile = (file: File) => {
+    if (!resume || !onUpdateResume) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+        const others = (resume.images ?? []).filter((i) => i.placement !== 'header_avatar');
+        onUpdateResume({
+          ...resume,
+          images: [
+            { id: 'header-avatar', label: file.name, placement: 'header_avatar', dataUrl },
+            ...others,
+          ],
+        });
+      };
+      if (typeof reader.result === 'string') img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const removeAvatar = () => {
+    if (!resume || !onUpdateResume) return;
+    onUpdateResume({
+      ...resume,
+      images: (resume.images ?? []).filter((i) => i.placement !== 'header_avatar'),
+    });
+  };
+
   return (
     <div className="min-w-0 rounded-xl border border-[#DFDBD2] bg-[#EAE6DF] p-2.5 sm:p-5">
       {/* Paper Style Toolbar */}
@@ -230,19 +301,42 @@ export function ResumePreview({
           </div>
 
           {resume && onUpdateResume && (
-            <button
-              type="button"
-              onClick={() => setInlineEdit((v) => !v)}
-              aria-pressed={inlineEdit}
-              className={`inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
-                inlineEdit
-                  ? 'border-[#9F1239] bg-[#9F1239] text-white'
-                  : 'border-[#E5E0D8] bg-white text-[#18181B] hover:bg-[#FAF8F5]'
-              }`}
-            >
-              {inlineEdit ? (
-                <>
-                  <Check className="h-3 w-3" aria-hidden="true" />
+            <>
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) processAvatarFile(file);
+                  e.target.value = '';
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => avatarInputRef.current?.click()}
+                className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md border border-[#E5E0D8] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#18181B] transition hover:bg-[#FAF8F5]"
+                title="Upload profile photo"
+              >
+                <Camera className="h-3 w-3" aria-hidden="true" />
+                {(resume.images ?? []).some((i) => i.placement === 'header_avatar' && i.dataUrl)
+                  ? 'Change Photo'
+                  : 'Add Photo'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setInlineEdit((v) => !v)}
+                aria-pressed={inlineEdit}
+                className={`inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  inlineEdit
+                    ? 'border-[#9F1239] bg-[#9F1239] text-white'
+                    : 'border-[#E5E0D8] bg-white text-[#18181B] hover:bg-[#FAF8F5]'
+                }`}
+              >
+                {inlineEdit ? (
+                  <>
+                    <Check className="h-3 w-3" aria-hidden="true" />
                   Done Editing
                 </>
               ) : (
@@ -252,6 +346,7 @@ export function ResumePreview({
                 </>
               )}
             </button>
+            </>
           )}
 
           {resume && (
@@ -369,26 +464,61 @@ export function ResumePreview({
                     : 'rounded-md';
               if (avatar) {
                 return (
-                  <img
-                    src={avatar.dataUrl}
-                    alt={avatar.label || `${resume.contact.name || 'Candidate'} profile photo`}
-                    className={`${sizeClass} shrink-0 border-2 object-cover shadow-xs ${shapeClass}`}
-                    style={{ borderColor: onDark ? 'rgba(255,255,255,0.75)' : accentColor }}
-                  />
+                  <div className={`group relative shrink-0 ${sizeClass}`}>
+                    <button
+                      type="button"
+                      onClick={() => avatarInputRef.current?.click()}
+                      title="Click to change profile photo"
+                      className={`h-full w-full cursor-pointer overflow-hidden border-2 shadow-xs ${shapeClass}`}
+                      style={{ borderColor: onDark ? 'rgba(255,255,255,0.75)' : accentColor }}
+                    >
+                      <img
+                        src={avatar.dataUrl}
+                        alt={avatar.label || `${resume.contact.name || 'Candidate'} profile photo`}
+                        className="h-full w-full object-cover"
+                      />
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition group-hover:opacity-100">
+                        <Camera className="h-4 w-4 text-white" aria-hidden="true" />
+                      </span>
+                    </button>
+                    {onUpdateResume && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeAvatar();
+                        }}
+                        title="Remove photo"
+                        aria-label="Remove profile photo"
+                        className="absolute -top-1 -right-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-[#18181B] text-white opacity-0 shadow transition group-hover:opacity-100 hover:bg-[#9F1239]"
+                      >
+                        <X className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
                 );
               }
               return (
-                <div
-                  aria-label="Profile initials badge"
-                  className={`${sizeClass} flex shrink-0 items-center justify-center border-2 text-lg font-bold tracking-wider shadow-xs ${shapeClass}`}
+                <button
+                  type="button"
+                  onClick={() => onUpdateResume && avatarInputRef.current?.click()}
+                  title={onUpdateResume ? 'Click to upload profile photo' : 'Profile initials badge'}
+                  aria-label="Upload profile photo"
+                  className={`group relative ${sizeClass} flex shrink-0 cursor-pointer flex-col items-center justify-center border-2 text-lg font-bold tracking-wider shadow-xs transition hover:scale-[1.03] ${shapeClass}`}
                   style={{
                     backgroundColor: onDark ? 'rgba(255,255,255,0.14)' : templateSpec.secondaryHex,
                     borderColor: onDark ? 'rgba(255,255,255,0.65)' : accentColor,
                     color: onDark ? '#FFFFFF' : accentColor,
                   }}
                 >
-                  {initials}
-                </div>
+                  <span>{initials}</span>
+                  {onUpdateResume && (
+                    <span className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 rounded-[inherit] bg-black/55 text-[9px] font-semibold uppercase tracking-wide text-white opacity-0 transition group-hover:opacity-100">
+                      <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                      Photo
+                    </span>
+                  )}
+                </button>
               );
             };
 
@@ -421,7 +551,9 @@ export function ResumePreview({
                   />
                 ) : (
                   <h2
-                    className={`${compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-[26px]'} font-bold tracking-tight ${headingFontClass}`}
+                    onClick={() => onUpdateResume && setInlineEdit(true)}
+                    title={onUpdateResume ? 'Click to edit name' : undefined}
+                    className={`${compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-[26px]'} ${onUpdateResume ? 'cursor-text rounded px-1 -mx-1 transition hover:bg-black/5' : ''} font-bold tracking-tight ${headingFontClass}`}
                     style={{
                       color: onBanner ? '#FFFFFF' : isDarkNoir ? accentColor : '#18181B',
                     }}
@@ -429,9 +561,38 @@ export function ResumePreview({
                     {resume.contact.name || 'Candidate Name'}
                   </h2>
                 )}
-                {contactItems.length > 0 && (
+                {inlineEdit ? (
+                  <div className="mt-1.5 grid grid-cols-1 gap-1 sm:grid-cols-3">
+                    <input
+                      type="text"
+                      aria-label="Edit email"
+                      placeholder="Email"
+                      value={resume.contact.email}
+                      onChange={(e) => updateContactField('email', e.target.value)}
+                      className="rounded border border-dashed border-[#9F1239]/50 bg-[#FAF8F5] px-1.5 py-0.5 text-[11px] text-[#18181B] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      aria-label="Edit phone"
+                      placeholder="Phone"
+                      value={resume.contact.phone}
+                      onChange={(e) => updateContactField('phone', e.target.value)}
+                      className="rounded border border-dashed border-[#9F1239]/50 bg-[#FAF8F5] px-1.5 py-0.5 text-[11px] text-[#18181B] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      aria-label="Edit location"
+                      placeholder="Location"
+                      value={resume.contact.location}
+                      onChange={(e) => updateContactField('location', e.target.value)}
+                      className="rounded border border-dashed border-[#9F1239]/50 bg-[#FAF8F5] px-1.5 py-0.5 text-[11px] text-[#18181B] focus:outline-none"
+                    />
+                  </div>
+                ) : contactItems.length > 0 && (
                   <p
-                    className={`mt-1 text-xs ${
+                    onClick={() => onUpdateResume && setInlineEdit(true)}
+                    title={onUpdateResume ? 'Click to edit contact details' : undefined}
+                    className={`mt-1 text-xs ${onUpdateResume ? 'cursor-text rounded px-1 -mx-1 transition hover:bg-black/5' : ''} ${
                       onBanner
                         ? 'text-white/90'
                         : isDarkNoir
@@ -658,7 +819,11 @@ export function ResumePreview({
                         />
                       </div>
                     ) : (
-                      <p className="mt-1.5 text-xs leading-relaxed text-[#18181B]">
+                      <p
+                        onClick={() => onUpdateResume && setInlineEdit(true)}
+                        title={onUpdateResume ? 'Click to edit summary' : undefined}
+                        className={`mt-1.5 text-xs leading-relaxed text-[#18181B] ${onUpdateResume ? 'cursor-text rounded p-1 -m-1 transition hover:bg-black/5' : ''}`}
+                      >
                         {resume.summary}
                       </p>
                     )}
@@ -691,16 +856,67 @@ export function ResumePreview({
                               style={{ backgroundColor: accentColor }}
                             />
                           )}
-                          <div className="flex flex-wrap items-baseline justify-between gap-2">
-                            <p className="text-xs font-bold text-[#18181B]">
-                              {exp.role}
-                              {exp.company ? `, ${exp.company}` : ''}
-                            </p>
-                            <p className="text-[11px] tabular-nums text-[#52525B]">
-                              {[exp.startDate, exp.endDate].filter(Boolean).join(' - ')}
-                              {exp.location ? ` | ${exp.location}` : ''}
-                            </p>
-                          </div>
+                          {inlineEdit ? (
+                            <div className="mb-1.5 grid grid-cols-1 gap-1 sm:grid-cols-2">
+                              <input
+                                type="text"
+                                aria-label="Edit role"
+                                placeholder="Role"
+                                value={exp.role}
+                                onChange={(e) => updateExpField(idx, 'role', e.target.value)}
+                                className="rounded border border-dashed border-[#9F1239]/50 bg-[#FAF8F5] px-1.5 py-0.5 text-xs font-bold text-[#18181B] focus:outline-none"
+                              />
+                              <input
+                                type="text"
+                                aria-label="Edit company"
+                                placeholder="Company"
+                                value={exp.company}
+                                onChange={(e) => updateExpField(idx, 'company', e.target.value)}
+                                className="rounded border border-dashed border-[#9F1239]/50 bg-[#FAF8F5] px-1.5 py-0.5 text-xs font-semibold text-[#18181B] focus:outline-none"
+                              />
+                              <div className="flex gap-1">
+                                <input
+                                  type="text"
+                                  aria-label="Edit start date"
+                                  placeholder="Start"
+                                  value={exp.startDate}
+                                  onChange={(e) => updateExpField(idx, 'startDate', e.target.value)}
+                                  className="w-1/2 rounded border border-dashed border-[#9F1239]/50 bg-[#FAF8F5] px-1.5 py-0.5 text-[11px] text-[#18181B] focus:outline-none"
+                                />
+                                <input
+                                  type="text"
+                                  aria-label="Edit end date"
+                                  placeholder="End"
+                                  value={exp.endDate}
+                                  onChange={(e) => updateExpField(idx, 'endDate', e.target.value)}
+                                  className="w-1/2 rounded border border-dashed border-[#9F1239]/50 bg-[#FAF8F5] px-1.5 py-0.5 text-[11px] text-[#18181B] focus:outline-none"
+                                />
+                              </div>
+                              <input
+                                type="text"
+                                aria-label="Edit location"
+                                placeholder="Location"
+                                value={exp.location}
+                                onChange={(e) => updateExpField(idx, 'location', e.target.value)}
+                                className="rounded border border-dashed border-[#9F1239]/50 bg-[#FAF8F5] px-1.5 py-0.5 text-[11px] text-[#18181B] focus:outline-none"
+                              />
+                            </div>
+                          ) : (
+                            <div
+                              onClick={() => onUpdateResume && setInlineEdit(true)}
+                              title={onUpdateResume ? 'Click to edit role & dates' : undefined}
+                              className={`flex flex-wrap items-baseline justify-between gap-2 ${onUpdateResume ? 'cursor-text rounded px-1 -mx-1 transition hover:bg-black/5' : ''}`}
+                            >
+                              <p className="text-xs font-bold text-[#18181B]">
+                                {exp.role}
+                                {exp.company ? `, ${exp.company}` : ''}
+                              </p>
+                              <p className="text-[11px] tabular-nums text-[#52525B]">
+                                {[exp.startDate, exp.endDate].filter(Boolean).join(' - ')}
+                                {exp.location ? ` | ${exp.location}` : ''}
+                              </p>
+                            </div>
+                          )}
                           <ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-relaxed text-[#18181B]">
                             {exp.bullets.map((b, bIdx) => {
                               const bKey = `exp-${idx}-${bIdx}`;
@@ -727,6 +943,14 @@ export function ResumePreview({
                                         >
                                           <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
                                           AI
+                                        </button>
+                                        <button
+                                          type="button"
+                                          title="Remove bullet"
+                                          onClick={() => removeExpBullet(idx, bIdx)}
+                                          className="inline-flex shrink-0 cursor-pointer items-center rounded border border-[#E5E0D8] bg-white p-0.5 text-[#71717A] hover:text-[#9F1239]"
+                                        >
+                                          <Trash2 className="h-2.5 w-2.5" aria-hidden="true" />
                                         </button>
                                       </div>
                                       {isPickerOpen && (
@@ -758,12 +982,27 @@ export function ResumePreview({
                                       )}
                                     </div>
                                   ) : (
-                                    b
+                                    <span
+                                      onClick={() => onUpdateResume && setInlineEdit(true)}
+                                      className={onUpdateResume ? 'cursor-text rounded px-0.5 transition hover:bg-black/5' : undefined}
+                                    >
+                                      {b}
+                                    </span>
                                   )}
                                 </li>
                               );
                             })}
                           </ul>
+                          {inlineEdit && (
+                            <button
+                              type="button"
+                              onClick={() => addExpBullet(idx)}
+                              className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded border border-dashed border-[#9F1239]/50 px-2 py-0.5 text-[10px] font-semibold text-[#9F1239] hover:bg-[#FAF8F5]"
+                            >
+                              <Plus className="h-2.5 w-2.5" aria-hidden="true" />
+                              Add Bullet
+                            </button>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -1052,7 +1291,9 @@ export function ResumePreview({
                           />
                         ) : (
                           <h2
-                            className={`text-2xl font-bold tracking-tight text-[#18181B] sm:text-[26px] ${headingFontClass}`}
+                            onClick={() => onUpdateResume && setInlineEdit(true)}
+                            title={onUpdateResume ? 'Click to edit name' : undefined}
+                            className={`text-2xl font-bold tracking-tight text-[#18181B] sm:text-[26px] ${onUpdateResume ? 'cursor-text rounded px-1 -mx-1 transition hover:bg-black/5' : ''} ${headingFontClass}`}
                             style={{ color: accentColor }}
                           >
                             {resume.contact.name || 'Candidate Name'}

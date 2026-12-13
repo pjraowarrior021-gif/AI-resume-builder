@@ -120,7 +120,62 @@ class PdfDocBuilder {
     this.isSerif = fontStyle === 'editorial' || fontStyle === 'classic';
     this.pages = [];
     this.currentOps = [];
+    this.images = [];
     this.newPage();
+  }
+
+  addJpegImage(dataUrl) {
+    if (typeof dataUrl !== 'string') return null;
+    const match = dataUrl.match(/^data:image\/jpe?g;base64,(.+)$/i);
+    if (!match) return null;
+    const bytes = Uint8Array.from(atob(match[1]), (c) => c.charCodeAt(0));
+    // Parse SOF0/SOF2 dimensions
+    let w = 256;
+    let h = 256;
+    let i = 2;
+    while (i + 8 < bytes.length) {
+      if (bytes[i] !== 0xff) {
+        i += 1;
+        continue;
+      }
+      const marker = bytes[i + 1];
+      if (marker === 0xc0 || marker === 0xc2) {
+        h = (bytes[i + 5] << 8) | bytes[i + 6];
+        w = (bytes[i + 7] << 8) | bytes[i + 8];
+        break;
+      }
+      if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7)) {
+        i += 2;
+      } else {
+        const segLen = (bytes[i + 2] << 8) | bytes[i + 3];
+        i += 2 + Math.max(2, segLen);
+      }
+    }
+    const name = `/Im${this.images.length + 1}`;
+    this.images.push({ name, bytes, width: w, height: h });
+    return name;
+  }
+
+  drawImageInCircleOrBox(imgName, cx, cy, r, isCircle, strokeRgb) {
+    const x = (cx - r).toFixed(2);
+    const y = (cy - r).toFixed(2);
+    const d = (r * 2).toFixed(2);
+    const k = 0.5522847498 * r;
+    const clipOps = isCircle
+      ? [
+          `${(cx + r).toFixed(2)} ${cy.toFixed(2)} m`,
+          `${(cx + r).toFixed(2)} ${(cy + k).toFixed(2)} ${(cx + k).toFixed(2)} ${(cy + r).toFixed(2)} ${cx.toFixed(2)} ${(cy + r).toFixed(2)} c`,
+          `${(cx - k).toFixed(2)} ${(cy + r).toFixed(2)} ${(cx - r).toFixed(2)} ${(cy + k).toFixed(2)} ${(cx - r).toFixed(2)} ${cy.toFixed(2)} c`,
+          `${(cx - r).toFixed(2)} ${(cy - k).toFixed(2)} ${(cx - k).toFixed(2)} ${(cy - r).toFixed(2)} ${cx.toFixed(2)} ${(cy - r).toFixed(2)} c`,
+          `${(cx + k).toFixed(2)} ${(cy - r).toFixed(2)} ${(cx + r).toFixed(2)} ${(cy - k).toFixed(2)} ${(cx + r).toFixed(2)} ${cy.toFixed(2)} c W n`,
+        ].join(' ')
+      : `${x} ${y} ${d} ${d} re W n`;
+    this.currentOps.push(`q ${clipOps} ${d} 0 0 ${d} ${x} ${y} cm ${imgName} Do Q`);
+    if (isCircle) {
+      this.currentOps.push(`1.50 w ${rgbStroke(strokeRgb)} ${(cx + r).toFixed(2)} ${cy.toFixed(2)} m ${(cx + r).toFixed(2)} ${(cy + k).toFixed(2)} ${(cx + k).toFixed(2)} ${(cy + r).toFixed(2)} ${cx.toFixed(2)} ${(cy + r).toFixed(2)} c ${(cx - k).toFixed(2)} ${(cy + r).toFixed(2)} ${(cx - r).toFixed(2)} ${(cy + k).toFixed(2)} ${(cx - r).toFixed(2)} ${cy.toFixed(2)} c ${(cx - r).toFixed(2)} ${(cy - k).toFixed(2)} ${(cx - k).toFixed(2)} ${(cy - r).toFixed(2)} ${cx.toFixed(2)} ${(cy - r).toFixed(2)} c ${(cx + k).toFixed(2)} ${(cy - r).toFixed(2)} ${(cx + r).toFixed(2)} ${(cy - k).toFixed(2)} ${(cx + r).toFixed(2)} ${cy.toFixed(2)} c S`);
+    } else {
+      this.currentOps.push(`1.50 w ${rgbStroke(strokeRgb)} ${x} ${y} ${d} ${d} re S`);
+    }
   }
 
   newPage() {
@@ -195,31 +250,72 @@ class PdfDocBuilder {
     const fontMap = '<< /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R /F5 7 0 R >>';
     let nextObj = 8;
 
+    const imageObjEntries = [];
+    for (const img of this.images) {
+      const objNum = nextObj++;
+      imageObjEntries.push({ ...img, objNum });
+    }
+    const xObjectDict = imageObjEntries.length
+      ? ` /XObject << ${imageObjEntries.map((im) => `${im.name} ${im.objNum} 0 R`).join(' ')} >>`
+      : '';
+
     for (const ops of this.pages) {
       const pageNum = nextObj++;
       const contentNum = nextObj++;
       pageObjNums.push(pageNum);
       const stream = ops.join('\n');
-      objs.push(`${pageNum} 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 ${this.pageW} ${this.pageH}] /Contents ${contentNum} 0 R /Resources << /Font ${fontMap} >> >> endobj`);
+      objs.push(`${pageNum} 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 ${this.pageW} ${this.pageH}] /Contents ${contentNum} 0 R /Resources << /Font ${fontMap}${xObjectDict} >> >> endobj`);
       objs.push(`${contentNum} 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj`);
     }
 
     const kids = pageObjNums.map((n) => `${n} 0 R`).join(' ');
     objs[1] = `2 0 obj << /Type /Pages /Kids [${kids}] /Count ${pageObjNums.length} >> endobj`;
 
-    let pdf = '%PDF-1.4\n';
+    const enc = new TextEncoder();
+    const parts = [enc.encode('%PDF-1.4\n')];
+    let byteLen = parts[0].length;
     const offsets = [0];
-    for (const o of objs) {
-      offsets.push(pdf.length);
-      pdf += `${o}\n`;
+
+    const pushAscii = (str) => {
+      const b = enc.encode(str);
+      parts.push(b);
+      byteLen += b.length;
+    };
+
+    // Emit objects 1..7
+    for (let i = 0; i < 7; i += 1) {
+      offsets.push(byteLen);
+      pushAscii(`${objs[i]}\n`);
     }
-    const xrefPos = pdf.length;
-    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+    // Emit image XObjects (objs 8..)
+    for (const im of imageObjEntries) {
+      offsets.push(byteLen);
+      pushAscii(`${im.objNum} 0 obj << /Type /XObject /Subtype /Image /Width ${im.width} /Height ${im.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >> stream\n`);
+      parts.push(im.bytes);
+      byteLen += im.bytes.length;
+      pushAscii('\nendstream endobj\n');
+    }
+    // Emit remaining page & content objects
+    for (let i = 7; i < objs.length; i += 1) {
+      offsets.push(byteLen);
+      pushAscii(`${objs[i]}\n`);
+    }
+
+    const xrefPos = byteLen;
+    let trailer = `xref\n0 ${offsets.length}\n0000000000 65535 f \n`;
     for (let i = 1; i < offsets.length; i += 1) {
-      pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+      trailer += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
     }
-    pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
-    return new TextEncoder().encode(pdf);
+    trailer += `trailer << /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+    pushAscii(trailer);
+
+    const out = new Uint8Array(byteLen);
+    let pos = 0;
+    for (const p of parts) {
+      out.set(p, pos);
+      pos += p.length;
+    }
+    return out;
   }
 }
 
@@ -230,10 +326,17 @@ function getInitials(name) {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function drawMonogram(doc, cx, cy, r, initials, photoStyle, accentRgb, isDarkBg) {
-  if (photoStyle === 'none') return;
-  const fillRgb = isDarkBg ? [Math.min(1, accentRgb[0] + 0.08), Math.min(1, accentRgb[1] + 0.08), Math.min(1, accentRgb[2] + 0.08)] : accentRgb;
+function drawMonogram(doc, cx, cy, r, initials, photoStyle, accentRgb, isDarkBg, avatarDataUrl = null) {
+  if (photoStyle === 'none' && !avatarDataUrl) return;
   const strokeRgb = isDarkBg ? [0.75, 0.85, 0.90] : [1, 1, 1];
+  if (avatarDataUrl) {
+    const imgName = doc.addJpegImage(avatarDataUrl);
+    if (imgName) {
+      doc.drawImageInCircleOrBox(imgName, cx, cy, r, photoStyle === 'circle', strokeRgb);
+      return;
+    }
+  }
+  const fillRgb = isDarkBg ? [Math.min(1, accentRgb[0] + 0.08), Math.min(1, accentRgb[1] + 0.08), Math.min(1, accentRgb[2] + 0.08)] : accentRgb;
   if (photoStyle === 'circle') {
     doc.circle(cx, cy, r, fillRgb, strokeRgb, 1.5);
   } else {
@@ -485,6 +588,10 @@ export function buildResumePdf(resume, template = 'executive', density = 'balanc
 
   const contact = safeResume.contact || {};
   const name = contact.name || 'Tailored Resume';
+  const avatarImg = (Array.isArray(safeResume.images) ? safeResume.images : []).find(
+    (img) => img && img.placement === 'header_avatar' && img.dataUrl,
+  );
+  const avatarDataUrl = avatarImg ? avatarImg.dataUrl : null;
   const contactItems = buildContactItems(contact);
   const sectionOrder = Array.isArray(safeResume.sectionOrder) && safeResume.sectionOrder.length > 0
     ? safeResume.sectionOrder
@@ -508,8 +615,8 @@ export function buildResumePdf(resume, template = 'executive', density = 'balanc
     const sideAccentRgb = darkSidebar ? [0.82, 0.92, 0.94] : accentRgb;
 
     let sy = doc.pageH - 36;
-    if (style.photoStyle && style.photoStyle !== 'none') {
-      drawMonogram(doc, sidebarX + sidebarInnerW / 2, sy - 26, 28, getInitials(name), style.photoStyle, accentRgb, darkSidebar);
+    if ((style.photoStyle && style.photoStyle !== 'none') || avatarDataUrl) {
+      drawMonogram(doc, sidebarX + sidebarInnerW / 2, sy - 26, 28, getInitials(name), style.photoStyle, accentRgb, darkSidebar, avatarDataUrl);
       sy -= 74;
     }
 
@@ -575,8 +682,8 @@ export function buildResumePdf(resume, template = 'executive', density = 'balanc
   if (isBannerLayout) {
     const bannerH = 92;
     doc.rect(0, doc.pageH - bannerH, doc.pageW, bannerH, hexToRgb(style.sidebar || style.accent));
-    if (style.photoStyle && style.photoStyle !== 'none') {
-      drawMonogram(doc, metrics.margin + 26, doc.pageH - 46, 24, getInitials(name), style.photoStyle, accentRgb, true);
+    if ((style.photoStyle && style.photoStyle !== 'none') || avatarDataUrl) {
+      drawMonogram(doc, metrics.margin + 26, doc.pageH - 46, 24, getInitials(name), style.photoStyle, accentRgb, true, avatarDataUrl);
     }
     const textStartX = style.photoStyle !== 'none' ? metrics.margin + 66 : metrics.margin;
     doc.text(name, textStartX, doc.pageH - 42, 22, [1, 1, 1], 'bold');
