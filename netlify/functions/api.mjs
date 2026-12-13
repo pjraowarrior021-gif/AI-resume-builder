@@ -426,7 +426,7 @@ export default async function handler(req) {
     const body = await req.json();
 
     if (path === '/export/pdf') {
-      const pdfBytes = buildResumePdf(body.resume, body.template, body.density, body.fontStyle);
+      const pdfBytes = buildResumePdf(body.resume, body.template, body.density, body.fontStyle, body.typography);
       return new Response(pdfBytes, {
         status: 200,
         headers: {
@@ -616,6 +616,99 @@ export default async function handler(req) {
         leverageAnchors: (body.resume?.experience?.[0]?.bullets || []).slice(0, 3),
         scopeFramingTips: ['Lead with quantified latency, throughput, or cost metrics.'],
         recruiterScreenHook: `I am ${body.resume?.contact?.name || 'a software engineer'} specializing in ${body.preferences?.focusAreas || 'backend and full-stack engineering'}.`,
+      });
+    }
+
+    if (path === '/fetch-job-url') {
+      const rawUrl = String(body.url || '').trim();
+      let parsedUrl;
+      try {
+        parsedUrl = new URL(rawUrl);
+      } catch {
+        return Response.json({ detail: 'Invalid job URL.' }, { status: 400 });
+      }
+      if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+        return Response.json({ detail: 'Only HTTP/HTTPS URLs are supported.' }, { status: 400 });
+      }
+      const host = parsedUrl.hostname.toLowerCase();
+      if (host === 'localhost' || host === '127.0.0.1' || host.startsWith('10.') || host.startsWith('192.168.') || host === '169.254.169.254') {
+        return Response.json({ detail: 'Private or local network URLs are not allowed.' }, { status: 400 });
+      }
+      try {
+        const pageRes = await fetch(parsedUrl.toString(), {
+          headers: { 'User-Agent': 'FolioPress-JobImporter/1.0' },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!pageRes.ok) {
+          return Response.json({ detail: `Target job page returned HTTP ${pageRes.status}.` }, { status: 400 });
+        }
+        const html = await pageRes.text();
+        const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+        const title = titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim() : parsedUrl.hostname;
+        const text = html
+          .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+          .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+          .replace(/<[^>]+>/g, '\n')
+          .replace(/&nbsp;/gi, ' ')
+          .replace(/&amp;/gi, '&')
+          .replace(/\n{2,}/g, '\n')
+          .replace(/[ \t]{2,}/g, ' ')
+          .trim()
+          .slice(0, 6000);
+        return Response.json({ title, url: parsedUrl.toString(), description: text });
+      } catch (err) {
+        return Response.json({ detail: `Could not fetch job URL (${err instanceof Error ? err.message : 'timeout'}). Paste description directly.` }, { status: 400 });
+      }
+    }
+
+    if (path === '/translate-resume') {
+      const targetLang = String(body.targetLanguage || 'Spanish').trim();
+      const llm = await tryInvokeLlm(
+        body,
+        `Translate all user-facing resume prose (summary, role titles, bullets, degree, achievements) into ${targetLang} while preserving the exact JSON structure, proper nouns, company names, emails, URLs, and numeric metrics.`,
+        JSON.stringify(body.resume || {}),
+      );
+      if (llm && llm.contact) {
+        return Response.json({ translatedResume: llm, language: targetLang });
+      }
+      return Response.json({
+        translatedResume: {
+          ...(body.resume || {}),
+          summary: `[${targetLang}] ${body.resume?.summary || ''}`.trim(),
+        },
+        language: targetLang,
+        note: 'Connect an LLM key in Model Settings for full neural translation.',
+      });
+    }
+
+    if (path === '/interview-feedback') {
+      const question = String(body.question || '').trim();
+      const answer = String(body.answer || '').trim();
+      if (!answer) {
+        return Response.json({ detail: 'Answer must not be empty.' }, { status: 400 });
+      }
+      const llm = await tryInvokeLlm(
+        body,
+        'Evaluate the candidate interview answer using the STAR rubric. Return JSON {"score": 0-100, "strengths": ["..."], "improvements": ["..."], "sampleUpgrade": "..."}.',
+        JSON.stringify({ question, answer, jobDescription: body.jobDescription || '' }),
+      );
+      if (llm && typeof llm.score === 'number') {
+        return Response.json(llm);
+      }
+      const hasNumbers = /\d+%|\$\d+|\d+x|\d+ms|\d+/.test(answer);
+      const wordCount = answer.split(/\s+/).filter(Boolean).length;
+      const score = Math.min(96, 48 + (hasNumbers ? 22 : 0) + (wordCount >= 40 ? 18 : 8));
+      return Response.json({
+        score,
+        strengths: [
+          wordCount >= 40 ? 'Good level of detail and narrative pacing.' : 'Concise response structure.',
+          hasNumbers ? 'Includes concrete quantified metrics.' : 'Clear ownership framing.',
+        ],
+        improvements: [
+          hasNumbers ? 'Connect your result even more explicitly to business impact.' : 'Add at least one quantified metric (%, $, latency, or scale).',
+          wordCount < 40 ? 'Expand Situation and Action steps using STAR framing.' : 'Keep the closing Result under 2 crisp sentences.',
+        ],
+        sampleUpgrade: `${answer} This resulted in a measurable 35% improvement in team delivery speed and reliability.`,
       });
     }
 

@@ -54,6 +54,12 @@ export interface ResumeImage {
   dataUrl: string;
 }
 
+export interface CustomSectionItem {
+  id: string;
+  title: string;
+  items: string[];
+}
+
 export interface ResumeData {
   contact: ContactInfo;
   summary: string;
@@ -63,7 +69,18 @@ export interface ResumeData {
   education: EducationItem[];
   certifications: string[];
   achievements: string[];
+  customSections?: CustomSectionItem[];
   images: ResumeImage[];
+}
+
+export type PaperSize = 'letter' | 'a4';
+
+export interface TypographySettings {
+  paperSize: PaperSize;
+  fontSizePt: number;
+  lineHeight: number;
+  marginPt: number;
+  showQrCode: boolean;
 }
 
 export interface TailoringPreferences {

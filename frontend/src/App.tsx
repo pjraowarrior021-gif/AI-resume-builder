@@ -27,7 +27,9 @@ import { ModelSettingsDrawer } from './components/ModelSettingsDrawer';
 import { ResumePreview } from './components/ResumePreview';
 import { SavedVersionsDrawer } from './components/SavedVersionsDrawer';
 import { StudioHeader } from './components/StudioHeader';
+import { VersionDiffModal } from './components/VersionDiffModal';
 import { YamlEditorView } from './components/YamlEditorView';
+import { ZeroToDraftWizard } from './components/ZeroToDraftWizard';
 import { useCareerSuite, type CareerTab } from './hooks/useCareerSuite';
 import { useResumeWorkspace } from './hooks/useResumeWorkspace';
 
@@ -43,6 +45,8 @@ export function App() {
   const [workspaceMode, setWorkspaceMode] = useState<'studio' | 'career'>('studio');
   const [showSaved, setShowSaved] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showWizard, setShowWizard] = useState(false);
+  const [showVersionDiff, setShowVersionDiff] = useState(false);
   const [themeMode, setThemeMode] = useState<'light' | 'dark'>('light');
   const importInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -157,6 +161,7 @@ export function App() {
                 prep={career.interviewPrep}
                 isGenerating={career.isGeneratingPrep}
                 onGenerate={() => void career.handleGenerateInterviewPrep()}
+                jobDescription={ws.jobDescription}
               />
             )}
             {career.careerTab === 'linkedin' && (
@@ -245,6 +250,7 @@ export function App() {
                   isUploading={ws.isUploading}
                   isAnalyzing={ws.isAnalyzing}
                   uploadedFilename={ws.uploadedFilename}
+                  onOpenWizard={() => setShowWizard(true)}
                 />
 
                 {ws.gapAnalysis && (
@@ -410,11 +416,19 @@ export function App() {
                     template={ws.template}
                     density={ws.density}
                     fontStyle={ws.fontStyle}
+                    typography={ws.typography}
                     onTemplateChange={ws.setTemplate}
                     onDensityChange={ws.setDensity}
                     onFontStyleChange={ws.setFontStyle}
+                    onTypographyChange={ws.setTypography}
                     onUpdateResume={ws.handleInlineUpdateResume}
                     onLoadSample={ws.handleLoadSample}
+                    canUndo={ws.canUndo}
+                    canRedo={ws.canRedo}
+                    onUndo={ws.handleUndo}
+                    onRedo={ws.handleRedo}
+                    onFitToOnePage={ws.handleFitToOnePage}
+                    onOpenDiffModal={() => setShowVersionDiff(true)}
                   />
                 )}
                 {ws.activeTab === 'yaml' && (
@@ -437,6 +451,19 @@ export function App() {
           </>
         )}
       </main>
+      <ZeroToDraftWizard
+        open={showWizard}
+        onClose={() => setShowWizard(false)}
+        onComplete={ws.handleWizardComplete}
+      />
+      {ws.activeResume && (
+        <VersionDiffModal
+          open={showVersionDiff}
+          onClose={() => setShowVersionDiff(false)}
+          currentResume={ws.activeResume}
+          savedVersions={ws.savedVersions}
+        />
+      )}
     </div>
   );
 }

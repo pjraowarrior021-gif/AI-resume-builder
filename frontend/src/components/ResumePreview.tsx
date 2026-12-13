@@ -1,7 +1,36 @@
-import { ArrowDown, ArrowUp, Camera, Check, Eye, Globe, Pencil, Plus, Sparkles, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
-import { useRef, useState } from 'react';
-import { rewriteBullet, rewriteSummary } from '../api/client';
+import {
+  ArrowDown,
+  ArrowUp,
+  Camera,
+  Check,
+  Eye,
+  GitCompare,
+  Globe,
+  GripVertical,
+  Languages,
+  Lock,
+  Maximize2,
+  Pencil,
+  Plus,
+  QrCode,
+  Redo2,
+  SlidersHorizontal,
+  Sparkles,
+  Trash2,
+  Undo2,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { rewriteBullet, rewriteSummary, translateResume } from '../api/client';
 import { getTemplateConfig, getTemplateSampleResume } from '../constants/templateRegistry';
+import {
+  buildAutofillProfile,
+  decryptResumeBackup,
+  detectRepeatedVerbs,
+  encryptResumeBackup,
+} from '../utils/resumeDiagnostics';
 import { downloadWebFolioHtml } from '../utils/webFolioExport';
 import { TemplateGalleryPicker } from './TemplateGalleryPicker';
 import type {
@@ -12,6 +41,7 @@ import type {
   ResumeFontStyle,
   ResumeTemplate,
   SummaryTone,
+  TypographySettings,
 } from '../types/resume';
 
 interface ResumePreviewProps {
@@ -20,11 +50,19 @@ interface ResumePreviewProps {
   template: ResumeTemplate;
   density: ResumeDensity;
   fontStyle: ResumeFontStyle;
+  typography?: TypographySettings;
   onTemplateChange: (next: ResumeTemplate) => void;
   onDensityChange: (next: ResumeDensity) => void;
   onFontStyleChange: (next: ResumeFontStyle) => void;
+  onTypographyChange?: (next: TypographySettings) => void;
   onUpdateResume?: (next: ResumeData) => void;
   onLoadSample?: () => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
+  onFitToOnePage?: () => void;
+  onOpenDiffModal?: () => void;
 }
 
 type SectionKey =
@@ -66,11 +104,19 @@ export function ResumePreview({
   template,
   density,
   fontStyle,
+  typography,
   onTemplateChange,
   onDensityChange,
   onFontStyleChange,
+  onTypographyChange,
   onUpdateResume,
   onLoadSample,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
+  onFitToOnePage,
+  onOpenDiffModal,
 }: ResumePreviewProps) {
   const [sectionOrder, setSectionOrder] = useState<SectionKey[]>(
     () => getTemplateConfig(template).defaultSectionOrder,
@@ -87,7 +133,34 @@ export function ResumePreview({
   const [activeBulletAi, setActiveBulletAi] = useState<string | null>(null);
   const [bulletAiLoading, setBulletAiLoading] = useState(false);
   const [bulletAiData, setBulletAiData] = useState<BulletRewriteResponse | null>(null);
+  const [showTypoMenu, setShowTypoMenu] = useState(false);
+  const [isTranslating, setIsTranslating] = useState(false);
+  const [draggedSection, setDraggedSection] = useState<SectionKey | null>(null);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
+  const encInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey && canUndo && onUndo) {
+        e.preventDefault();
+        onUndo();
+      } else if (
+        ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'z')
+      ) {
+        if (canRedo && onRedo) {
+          e.preventDefault();
+          onRedo();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [canUndo, canRedo, onUndo, onRedo]);
+
+  const repeatedVerbs = useMemo(() => (resume ? detectRepeatedVerbs(resume) : []), [resume]);
 
   const handleRewriteSummaryTone = async (tone: SummaryTone) => {
     if (!resume || !onUpdateResume) return;
@@ -265,6 +338,111 @@ export function ResumePreview({
     });
   };
 
+  const addExperienceEntry = () => {
+    if (!resume || !onUpdateResume) return;
+    onUpdateResume({
+      ...resume,
+      experience: [
+        ...resume.experience,
+        {
+          id: `exp-${Date.now()}`,
+          company: 'New Organization',
+          role: 'Role Title',
+          startDate: '2024',
+          endDate: 'Present',
+          location: 'Remote',
+          bullets: ['Delivered measurable project outcome with 25% efficiency gain.'],
+        },
+      ],
+    });
+  };
+
+  const removeExperienceEntry = (expIdx: number) => {
+    if (!resume || !onUpdateResume) return;
+    onUpdateResume({
+      ...resume,
+      experience: resume.experience.filter((_, i) => i !== expIdx),
+    });
+  };
+
+  const addCustomSection = () => {
+    if (!resume || !onUpdateResume) return;
+    const title = window.prompt('Custom section title (e.g. Publications, Volunteering, Languages):');
+    if (!title?.trim()) return;
+    onUpdateResume({
+      ...resume,
+      customSections: [
+        ...(resume.customSections ?? []),
+        { id: `cs-${Date.now()}`, title: title.trim(), items: ['Add details here...'] },
+      ],
+    });
+    setInlineEdit(true);
+  };
+
+  const handleTranslate = async (lang: string) => {
+    if (!resume || !onUpdateResume || !lang) return;
+    setIsTranslating(true);
+    try {
+      const res = await translateResume({ resume, targetLanguage: lang });
+      onUpdateResume(res.translatedResume);
+    } finally {
+      setIsTranslating(false);
+    }
+  };
+
+  const handleDownloadAutofill = () => {
+    if (!resume) return;
+    const profile = buildAutofillProfile(resume);
+    const blob = new Blob([JSON.stringify(profile, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'foliopress-autofill.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportEncrypted = async () => {
+    if (!resume) return;
+    const pass = window.prompt('Enter a passphrase to encrypt your cross-device backup:');
+    if (!pass) return;
+    const enc = await encryptResumeBackup(resume, pass);
+    const blob = new Blob([enc], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'resume-backup.foliopress.enc';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportEncrypted = async (file: File) => {
+    if (!onUpdateResume) return;
+    const pass = window.prompt('Enter the passphrase to unlock this backup:');
+    if (!pass) return;
+    try {
+      const decrypted = await decryptResumeBackup(await file.text(), pass);
+      onUpdateResume(decrypted);
+    } catch {
+      window.alert('Could not decrypt backup. Check your passphrase.');
+    }
+  };
+
+  const handleDropSection = (targetKey: SectionKey) => {
+    if (!draggedSection || draggedSection === targetKey) return;
+    setSectionOrder((prev) => {
+      const fromIdx = prev.indexOf(draggedSection);
+      const toIdx = prev.indexOf(targetKey);
+      if (fromIdx < 0 || toIdx < 0) return prev;
+      const copy = [...prev];
+      const [moved] = copy.splice(fromIdx, 1);
+      if (!moved) return prev;
+      copy.splice(toIdx, 0, moved);
+      return copy;
+    });
+    setDraggedSection(null);
+  };
+
   return (
     <div className="min-w-0 rounded-xl border border-[#DFDBD2] bg-[#EAE6DF] p-2.5 sm:p-5">
       {/* Paper Style Toolbar */}
@@ -308,6 +486,188 @@ export function ResumePreview({
 
           {resume && onUpdateResume && (
             <>
+              <button
+                type="button"
+                disabled={!canUndo}
+                onClick={onUndo}
+                title="Undo (Ctrl+Z)"
+                aria-label="Undo edit"
+                className="inline-flex min-h-[32px] cursor-pointer items-center rounded-md border border-[#E5E0D8] bg-white px-2 py-1 text-[11px] font-semibold text-[#18181B] hover:bg-[#FAF8F5] disabled:opacity-40"
+              >
+                <Undo2 className="h-3 w-3" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                disabled={!canRedo}
+                onClick={onRedo}
+                title="Redo (Ctrl+Y)"
+                aria-label="Redo edit"
+                className="inline-flex min-h-[32px] cursor-pointer items-center rounded-md border border-[#E5E0D8] bg-white px-2 py-1 text-[11px] font-semibold text-[#18181B] hover:bg-[#FAF8F5] disabled:opacity-40"
+              >
+                <Redo2 className="h-3 w-3" aria-hidden="true" />
+              </button>
+              {onFitToOnePage && (
+                <button
+                  type="button"
+                  onClick={onFitToOnePage}
+                  title="Auto-fit resume to 1 page"
+                  className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md border border-[#E5E0D8] bg-white px-2 py-1 text-[11px] font-semibold text-[#18181B] hover:bg-[#FAF8F5]"
+                >
+                  <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                  Fit 1P
+                </button>
+              )}
+              {typography && onTypographyChange && (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setShowTypoMenu((v) => !v)}
+                    className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md border border-[#E5E0D8] bg-white px-2 py-1 text-[11px] font-semibold text-[#18181B] hover:bg-[#FAF8F5]"
+                    title="Paper size, font size, margins, and QR"
+                  >
+                    <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
+                    {typography.paperSize.toUpperCase()}
+                  </button>
+                  {showTypoMenu && (
+                    <div className="absolute right-0 z-30 mt-1 w-56 space-y-2.5 rounded-lg border border-[#D6D0C4] bg-white p-3 text-[11px] shadow-xl">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-[#18181B]">Paper Size</span>
+                        <div className="inline-flex rounded border border-[#E5E0D8] p-0.5">
+                          {(['letter', 'a4'] as const).map((ps) => (
+                            <button
+                              key={ps}
+                              type="button"
+                              onClick={() => onTypographyChange({ ...typography, paperSize: ps })}
+                              className={`cursor-pointer rounded px-2 py-0.5 font-semibold uppercase ${
+                                typography.paperSize === ps ? 'bg-[#18181B] text-white' : 'text-[#52525B]'
+                              }`}
+                            >
+                              {ps}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <label className="block">
+                        <span className="flex justify-between font-semibold text-[#52525B]">
+                          Font Size <span>{typography.fontSizePt}pt</span>
+                        </span>
+                        <input
+                          type="range"
+                          min={8.2}
+                          max={12}
+                          step={0.2}
+                          value={typography.fontSizePt}
+                          onChange={(e) => onTypographyChange({ ...typography, fontSizePt: Number(e.target.value) })}
+                          className="w-full accent-[#9F1239]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="flex justify-between font-semibold text-[#52525B]">
+                          Line Height <span>{typography.lineHeight}</span>
+                        </span>
+                        <input
+                          type="range"
+                          min={1.2}
+                          max={1.65}
+                          step={0.05}
+                          value={typography.lineHeight}
+                          onChange={(e) => onTypographyChange({ ...typography, lineHeight: Number(e.target.value) })}
+                          className="w-full accent-[#9F1239]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="flex justify-between font-semibold text-[#52525B]">
+                          Margins <span>{typography.marginPt}pt</span>
+                        </span>
+                        <input
+                          type="range"
+                          min={26}
+                          max={56}
+                          step={2}
+                          value={typography.marginPt}
+                          onChange={(e) => onTypographyChange({ ...typography, marginPt: Number(e.target.value) })}
+                          className="w-full accent-[#9F1239]"
+                        />
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between pt-1">
+                        <span className="inline-flex items-center gap-1 font-semibold text-[#18181B]">
+                          <QrCode className="h-3 w-3" /> QR Portfolio Badge
+                        </span>
+                        <input
+                          type="checkbox"
+                          checked={typography.showQrCode}
+                          onChange={(e) => onTypographyChange({ ...typography, showQrCode: e.target.checked })}
+                          className="accent-[#9F1239]"
+                        />
+                      </label>
+                    </div>
+                  )}
+                </div>
+              )}
+              <div className="inline-flex items-center gap-1 rounded-md border border-[#E5E0D8] bg-white px-2 py-1">
+                <Languages className="h-3 w-3 text-[#52525B]" aria-hidden="true" />
+                <select
+                  aria-label="Translate resume"
+                  disabled={isTranslating}
+                  value=""
+                  onChange={(e) => void handleTranslate(e.target.value)}
+                  className="cursor-pointer bg-transparent text-[11px] font-semibold text-[#18181B] focus:outline-none"
+                >
+                  <option value="" disabled>{isTranslating ? 'Translating...' : 'Translate'}</option>
+                  <option value="Spanish">Spanish</option>
+                  <option value="French">French</option>
+                  <option value="German">German</option>
+                  <option value="Hindi">Hindi</option>
+                  <option value="Japanese">Japanese</option>
+                </select>
+              </div>
+              {onOpenDiffModal && (
+                <button
+                  type="button"
+                  onClick={onOpenDiffModal}
+                  className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md border border-[#E5E0D8] bg-white px-2 py-1 text-[11px] font-semibold text-[#18181B] hover:bg-[#FAF8F5]"
+                  title="Compare current draft with saved snapshot"
+                >
+                  <GitCompare className="h-3 w-3" aria-hidden="true" />
+                  Diff
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleDownloadAutofill}
+                title="Download structured Autofill JSON for Workday/Greenhouse"
+                className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md border border-[#E5E0D8] bg-white px-2 py-1 text-[11px] font-semibold text-[#18181B] hover:bg-[#FAF8F5]"
+              >
+                Autofill
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleExportEncrypted()}
+                title="Export AES-GCM encrypted backup"
+                className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md border border-[#E5E0D8] bg-white px-2 py-1 text-[11px] font-semibold text-[#18181B] hover:bg-[#FAF8F5]"
+              >
+                <Lock className="h-3 w-3" aria-hidden="true" />
+                Sync
+              </button>
+              <input
+                ref={encInputRef}
+                type="file"
+                accept=".enc,.json"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void handleImportEncrypted(f);
+                  e.target.value = '';
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => encInputRef.current?.click()}
+                title="Restore encrypted .foliopress.enc backup"
+                className="inline-flex min-h-[32px] cursor-pointer items-center rounded-md border border-[#E5E0D8] bg-white px-2 py-1 text-[11px] font-semibold text-[#52525B] hover:bg-[#FAF8F5]"
+              >
+                Unlock
+              </button>
               <input
                 ref={avatarInputRef}
                 type="file"
@@ -398,6 +758,34 @@ export function ResumePreview({
           </button>
         </div>
       </div>
+
+      {resume && onUpdateResume && repeatedVerbs.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-amber-950">
+          <span className="font-semibold">Repeated starting verbs:</span>
+          {repeatedVerbs.slice(0, 3).map((rv) => {
+            const second = rv.locations[1];
+            const replacement = rv.suggestions[0] ?? 'Engineered';
+            return (
+              <button
+                key={rv.verb}
+                type="button"
+                onClick={() => {
+                  if (!second) return;
+                  const newBullet = second.text.replace(/^[A-Za-z]+/, replacement);
+                  if (second.section === 'experience') {
+                    updateExpBullet(second.itemIdx, second.bulletIdx, newBullet);
+                  } else {
+                    updateProjBullet(second.itemIdx, second.bulletIdx, newBullet);
+                  }
+                }}
+                className="inline-flex cursor-pointer items-center gap-1 rounded border border-amber-400 bg-white px-2 py-0.5 font-semibold text-amber-900 hover:bg-amber-100"
+              >
+                &ldquo;{rv.verb}&rdquo; ({rv.count}x) &rarr; Swap to &ldquo;{replacement}&rdquo;
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {!resume ? (
         <div className="mx-auto flex min-h-[620px] max-w-[760px] flex-col items-center justify-center rounded border border-[#DFDBD2] bg-white p-8 text-center shadow-[0_14px_38px_-12px_rgba(24,24,27,0.14)]">
@@ -747,6 +1135,10 @@ export function ResumePreview({
 
                 return (
                   <div
+                    draggable
+                    onDragStart={() => setDraggedSection(key)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => handleDropSection(key)}
                     className={`group flex items-center justify-between pb-0.5 ${
                       isMinimal ? '' : 'border-b'
                     }`}
@@ -757,7 +1149,7 @@ export function ResumePreview({
                     }
                   >
                     <h3
-                      className={`text-[11px] font-bold uppercase tracking-wider ${
+                      className={`inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider ${
                         isPill ? 'rounded px-2 py-0.5' : ''
                       }`}
                       style={{
@@ -769,6 +1161,7 @@ export function ResumePreview({
                           : undefined,
                       }}
                     >
+                      <GripVertical className="h-3 w-3 cursor-grab opacity-0 transition group-hover:opacity-60" aria-hidden="true" />
                       {title}
                     </h3>
                     <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
@@ -1000,17 +1393,47 @@ export function ResumePreview({
                             })}
                           </ul>
                           {inlineEdit && (
-                            <button
-                              type="button"
-                              onClick={() => addExpBullet(idx)}
-                              className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded border border-dashed border-[#9F1239]/50 px-2 py-0.5 text-[10px] font-semibold text-[#9F1239] hover:bg-[#FAF8F5]"
-                            >
-                              <Plus className="h-2.5 w-2.5" aria-hidden="true" />
-                              Add Bullet
-                            </button>
+                            <div className="mt-1 flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => addExpBullet(idx)}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded border border-dashed border-[#9F1239]/50 px-2 py-0.5 text-[10px] font-semibold text-[#9F1239] hover:bg-[#FAF8F5]"
+                              >
+                                <Plus className="h-2.5 w-2.5" aria-hidden="true" />
+                                Add Bullet
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => removeExperienceEntry(idx)}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#E5E0D8] px-2 py-0.5 text-[10px] font-semibold text-[#71717A] hover:text-[#9F1239]"
+                              >
+                                <Trash2 className="h-2.5 w-2.5" aria-hidden="true" />
+                                Delete Role
+                              </button>
+                            </div>
                           )}
                         </div>
                       ))}
+                      {inlineEdit && (
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={addExperienceEntry}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded border border-dashed border-[#9F1239]/50 px-2.5 py-1 text-[10px] font-semibold text-[#9F1239] hover:bg-[#FAF8F5]"
+                          >
+                            <Plus className="h-3 w-3" aria-hidden="true" />
+                            Add Experience Role
+                          </button>
+                          <button
+                            type="button"
+                            onClick={addCustomSection}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded border border-dashed border-[#D6D0C4] px-2.5 py-1 text-[10px] font-semibold text-[#18181B] hover:bg-[#FAF8F5]"
+                          >
+                            <Plus className="h-3 w-3" aria-hidden="true" />
+                            Add Custom Section
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </section>
                 );

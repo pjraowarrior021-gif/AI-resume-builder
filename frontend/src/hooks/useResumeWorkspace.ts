@@ -26,6 +26,7 @@ import type {
   ResumeTemplate,
   SavedVersion,
   TailoringPreferences,
+  TypographySettings,
 } from '../types/resume';
 import { useLocalStorageState } from './useLocalStorageState';
 import {
@@ -70,6 +71,15 @@ export function useResumeWorkspace() {
   const [template, setTemplate] = useState<ResumeTemplate>('meridian-exec');
   const [density, setDensity] = useState<ResumeDensity>('balanced');
   const [fontStyle, setFontStyle] = useState<ResumeFontStyle>('editorial');
+  const [typography, setTypography] = useState<TypographySettings>({
+    paperSize: 'letter',
+    fontSizePt: 9.5,
+    lineHeight: 1.38,
+    marginPt: 40,
+    showQrCode: false,
+  });
+  const [undoStack, setUndoStack] = useState<ResumeData[]>([]);
+  const [redoStack, setRedoStack] = useState<ResumeData[]>([]);
 
   const [savedVersions, setSavedVersions] = useLocalStorageState<SavedVersion[]>(
     'foliopress_saved_versions_v1',
@@ -253,11 +263,55 @@ export function useResumeWorkspace() {
   };
 
   const handleInlineUpdateResume = (next: ResumeData) => {
+    if (activeResume) {
+      setUndoStack((prev) => [activeResume, ...prev].slice(0, 30));
+      setRedoStack([]);
+    }
+    if (next.images) {
+      setImages(next.images);
+    }
     if (tailoredResume) {
       setTailoredResume(next);
     } else {
       setParsedResume(next);
     }
+  };
+
+  const handleUndo = () => {
+    const prev = undoStack[0];
+    if (!prev || !activeResume) return;
+    setRedoStack((r) => [activeResume, ...r].slice(0, 30));
+    setUndoStack((u) => u.slice(1));
+    if (prev.images) setImages(prev.images);
+    if (tailoredResume) setTailoredResume(prev);
+    else setParsedResume(prev);
+    setStatusNote('Reverted last edit.');
+  };
+
+  const handleRedo = () => {
+    const next = redoStack[0];
+    if (!next || !activeResume) return;
+    setUndoStack((u) => [activeResume, ...u].slice(0, 30));
+    setRedoStack((r) => r.slice(1));
+    if (next.images) setImages(next.images);
+    if (tailoredResume) setTailoredResume(next);
+    else setParsedResume(next);
+    setStatusNote('Reapplied edit.');
+  };
+
+  const handleFitToOnePage = () => {
+    setDensity('compact');
+    setTypography((t) => ({ ...t, fontSizePt: 8.8, lineHeight: 1.26, marginPt: 30 }));
+    setStatusNote('Applied 1-page compact fit.');
+  };
+
+  const handleWizardComplete = (draft: ResumeData) => {
+    setTailoredResume(null);
+    setParsedResume(draft);
+    setImages(draft.images);
+    setActiveTab('preview');
+    setMobilePane('preview');
+    setStatusNote('Created resume draft from Zero-to-Draft Wizard.');
   };
 
   const handleApplyBulletRewrite = (target: BulletTarget, newBullet: string) => {
@@ -330,7 +384,7 @@ export function useResumeWorkspace() {
     setError(null);
     setIsExporting(format);
     try {
-      await downloadExportedResume(format, activeResume, template, density, fontStyle);
+      await downloadExportedResume(format, activeResume, template, density, fontStyle, typography);
       setStatusNote(`Downloaded ${format.toUpperCase()} resume.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : `Failed to export ${format.toUpperCase()}.`);
@@ -430,6 +484,14 @@ export function useResumeWorkspace() {
     setDensity,
     fontStyle,
     setFontStyle,
+    typography,
+    setTypography,
+    canUndo: undoStack.length > 0,
+    canRedo: redoStack.length > 0,
+    handleUndo,
+    handleRedo,
+    handleFitToOnePage,
+    handleWizardComplete,
     savedVersions,
     activeResume,
     handleLoadSample,

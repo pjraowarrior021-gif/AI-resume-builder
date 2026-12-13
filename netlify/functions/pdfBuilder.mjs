@@ -103,20 +103,31 @@ function wrapText(text, maxWidth, fontSize, isBold = false) {
   return lines;
 }
 
-function getDensityMetrics(density) {
-  if (density === 'compact') {
-    return { margin: 36, bodySize: 9.1, smallSize: 8.2, headingSize: 10.0, lineHeight: 12.0, sectionGap: 10, itemGap: 5.5 };
-  }
-  if (density === 'airy') {
-    return { margin: 46, bodySize: 10.1, smallSize: 8.9, headingSize: 11.0, lineHeight: 14.0, sectionGap: 14, itemGap: 8.5 };
-  }
-  return { margin: 40, bodySize: 9.5, smallSize: 8.4, headingSize: 10.6, lineHeight: 13.0, sectionGap: 12, itemGap: 7 };
+function getDensityMetrics(density, typography = {}) {
+  const base = density === 'compact'
+    ? { margin: 36, bodySize: 9.1, smallSize: 8.2, headingSize: 10.0, lineHeight: 12.0, sectionGap: 10, itemGap: 5.5 }
+    : density === 'airy'
+      ? { margin: 46, bodySize: 10.1, smallSize: 8.9, headingSize: 11.0, lineHeight: 14.0, sectionGap: 14, itemGap: 8.5 }
+      : { margin: 40, bodySize: 9.5, smallSize: 8.4, headingSize: 10.6, lineHeight: 13.0, sectionGap: 12, itemGap: 7 };
+
+  const margin = Number(typography?.marginPt) >= 24 && Number(typography?.marginPt) <= 64 ? Number(typography.marginPt) : base.margin;
+  const bodySize = Number(typography?.fontSizePt) >= 8 && Number(typography?.fontSizePt) <= 13 ? Number(typography.fontSizePt) : base.bodySize;
+  const lineHeightRatio = Number(typography?.lineHeight) >= 1.15 && Number(typography?.lineHeight) <= 1.8 ? Number(typography.lineHeight) : (base.lineHeight / base.bodySize);
+  return {
+    ...base,
+    margin,
+    bodySize,
+    smallSize: Math.max(7.2, bodySize - 1.1),
+    headingSize: bodySize + 1.1,
+    lineHeight: Number((bodySize * lineHeightRatio).toFixed(2)),
+  };
 }
 
 class PdfDocBuilder {
-  constructor(style, fontStyle) {
-    this.pageW = 612;
-    this.pageH = 792;
+  constructor(style, fontStyle, paperSize = 'letter') {
+    const isA4 = paperSize === 'a4';
+    this.pageW = isA4 ? 595.28 : 612;
+    this.pageH = isA4 ? 841.89 : 792;
     this.style = style;
     this.isSerif = fontStyle === 'editorial' || fontStyle === 'classic';
     this.pages = [];
@@ -640,10 +651,48 @@ function renderSectionContent(doc, sectionKey, resume, col, metrics, style, acce
       });
     }
     col.y -= metrics.sectionGap;
+    return;
+  }
+
+  if (sectionKey === 'customSections' && Array.isArray(resume.customSections) && resume.customSections.length > 0) {
+    for (const cs of resume.customSections) {
+      if (!cs?.title) continue;
+      ensureSpace(metrics.lineHeight * 3);
+      col.y = renderSectionHeader(doc, cs.title, col.x, col.y, col.w, metrics, accentRgb, isDarkCol);
+      for (const item of cs.items || []) {
+        if (!item) continue;
+        const lines = wrapText(item, col.w - 13, metrics.bodySize, false);
+        lines.forEach((line, idx) => {
+          ensureSpace(metrics.lineHeight);
+          if (idx === 0) doc.text('*', col.x + 2, col.y, metrics.bodySize, accentRgb, 'sans-bold');
+          doc.text(line, col.x + 11, col.y, metrics.bodySize, textRgb, 'regular');
+          col.y -= metrics.lineHeight;
+        });
+      }
+      col.y -= metrics.sectionGap;
+    }
   }
 }
 
-export function buildResumePdf(resume, template = 'meridian-exec', density = 'balanced', fontStyle = 'editorial') {
+function drawQrBadge(doc, link, margin, accentRgb) {
+  const size = 28;
+  const x0 = doc.pageW - margin - size;
+  const y0 = margin - 4;
+  doc.rectStroke(x0 - 2, y0 - 2, size + 4, size + 4, [1, 1, 1], accentRgb, 0.7);
+  const seed = String(link || 'foliopress').split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  const cell = size / 7;
+  for (let r = 0; r < 7; r += 1) {
+    for (let c = 0; c < 7; c += 1) {
+      const isCorner = (r < 2 && c < 2) || (r < 2 && c > 4) || (r > 4 && c < 2);
+      const fill = isCorner || ((seed + r * 11 + c * 7) % 3 === 0);
+      if (fill) {
+        doc.rect(x0 + c * cell, y0 + (6 - r) * cell, cell * 0.9, cell * 0.9, [0.1, 0.12, 0.16]);
+      }
+    }
+  }
+}
+
+export function buildResumePdf(resume, template = 'meridian-exec', density = 'balanced', fontStyle = 'editorial', typography = {}) {
   const safeResume = resume && typeof resume === 'object' ? resume : {};
   const style = TEMPLATE_STYLES[template] || TEMPLATE_STYLES['meridian-exec'] || {
     accent: '#1E3A8A',
@@ -658,8 +707,8 @@ export function buildResumePdf(resume, template = 'meridian-exec', density = 'ba
     sidebarSections: [],
   };
 
-  const metrics = getDensityMetrics(density);
-  const doc = new PdfDocBuilder(style, fontStyle);
+  const metrics = getDensityMetrics(density, typography);
+  const doc = new PdfDocBuilder(style, fontStyle, typography?.paperSize === 'a4' ? 'a4' : 'letter');
   const accentRgb = hexToRgb(style.accent);
   const isDarkPage = style.layout === 'dark-noir';
   const textRgb = isDarkPage ? [0.95, 0.97, 0.99] : [0.09, 0.11, 0.15];
@@ -754,6 +803,13 @@ export function buildResumePdf(resume, template = 'meridian-exec', density = 'ba
         renderSectionContent(doc, sec, safeResume, mainCol, metrics, style, accentRgb, textRgb, mutedRgb, false);
       }
     }
+    if (Array.isArray(safeResume.customSections) && !sectionOrder.includes('customSections')) {
+      renderSectionContent(doc, 'customSections', safeResume, mainCol, metrics, style, accentRgb, textRgb, mutedRgb, false);
+    }
+    if (typography?.showQrCode) {
+      doc.currentOps = doc.pages[0];
+      drawQrBadge(doc, contactItems[contactItems.length - 1] || contact.name, metrics.margin, accentRgb);
+    }
     return doc.buildBytes();
   }
 
@@ -820,6 +876,13 @@ export function buildResumePdf(resume, template = 'meridian-exec', density = 'ba
         renderSectionContent(doc, sec, safeResume, mainCol, metrics, style, accentRgb, textRgb, mutedRgb, false);
       }
     }
+    if (Array.isArray(safeResume.customSections) && !sectionOrder.includes('customSections')) {
+      renderSectionContent(doc, 'customSections', safeResume, mainCol, metrics, style, accentRgb, textRgb, mutedRgb, false);
+    }
+    if (typography?.showQrCode) {
+      doc.currentOps = doc.pages[0];
+      drawQrBadge(doc, contactItems[contactItems.length - 1] || contact.name, metrics.margin, accentRgb);
+    }
     return doc.buildBytes();
   }
 
@@ -879,6 +942,13 @@ export function buildResumePdf(resume, template = 'meridian-exec', density = 'ba
         renderSectionContent(doc, sec, safeResume, mainCol, metrics, style, accentRgb, textRgb, mutedRgb, true);
       }
     }
+    if (Array.isArray(safeResume.customSections) && !sectionOrder.includes('customSections')) {
+      renderSectionContent(doc, 'customSections', safeResume, mainCol, metrics, style, accentRgb, textRgb, mutedRgb, true);
+    }
+    if (typography?.showQrCode) {
+      doc.currentOps = doc.pages[0];
+      drawQrBadge(doc, contactItems[contactItems.length - 1] || contact.name, metrics.margin, accentRgb);
+    }
     return doc.buildBytes();
   }
 
@@ -936,6 +1006,13 @@ export function buildResumePdf(resume, template = 'meridian-exec', density = 'ba
         renderSectionContent(doc, sec, safeResume, rightCol, metrics, style, accentRgb, textRgb, mutedRgb, false);
       }
     }
+    if (Array.isArray(safeResume.customSections) && !sectionOrder.includes('customSections')) {
+      renderSectionContent(doc, 'customSections', safeResume, rightCol, metrics, style, accentRgb, textRgb, mutedRgb, false);
+    }
+    if (typography?.showQrCode) {
+      doc.currentOps = doc.pages[0];
+      drawQrBadge(doc, contactItems[contactItems.length - 1] || contact.name, metrics.margin, accentRgb);
+    }
     return doc.buildBytes();
   }
 
@@ -990,6 +1067,13 @@ export function buildResumePdf(resume, template = 'meridian-exec', density = 'ba
 
   for (const sec of sectionOrder) {
     renderSectionContent(doc, sec, safeResume, col, metrics, style, accentRgb, textRgb, mutedRgb, false);
+  }
+  if (Array.isArray(safeResume.customSections) && !sectionOrder.includes('customSections')) {
+    renderSectionContent(doc, 'customSections', safeResume, col, metrics, style, accentRgb, textRgb, mutedRgb, false);
+  }
+  if (typography?.showQrCode) {
+    doc.currentOps = doc.pages[0];
+    drawQrBadge(doc, contactItems[contactItems.length - 1] || contact.name, metrics.margin, accentRgb);
   }
 
   return doc.buildBytes();

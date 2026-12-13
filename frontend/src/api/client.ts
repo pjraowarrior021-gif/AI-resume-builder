@@ -17,6 +17,7 @@ import type {
   SummaryTone,
   TailoredResumeResult,
   TailoringPreferences,
+  TypographySettings,
 } from '../types/resume';
 
 async function handleJsonResponse<T>(res: Response): Promise<T> {
@@ -141,11 +142,12 @@ export async function downloadExportedResume(
   template: ResumeTemplate = 'meridian-exec',
   density: ResumeDensity = 'balanced',
   fontStyle: ResumeFontStyle = 'editorial',
+  typography?: TypographySettings,
 ): Promise<void> {
   const res = await fetch(`/api/export/${format}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ resume, template, density, fontStyle }),
+    body: JSON.stringify({ resume, template, density, fontStyle, typography }),
   });
   if (!res.ok) {
     throw new Error(`Failed to export ${format.toUpperCase()} (${res.status})`);
@@ -221,4 +223,42 @@ export async function generateExecutiveBrief(params: {
     body: JSON.stringify(params),
   });
   return handleJsonResponse<ExecutiveBriefResponse>(res);
+}
+
+export async function fetchJobFromUrl(url: string): Promise<{ title: string; url: string; description: string }> {
+  const res = await fetch('/api/fetch-job-url', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url }),
+  });
+  return handleJsonResponse<{ title: string; url: string; description: string }>(res);
+}
+
+export async function translateResume(params: {
+  resume: ResumeData;
+  targetLanguage: string;
+  llmProvider?: string;
+  llmModel?: string;
+}): Promise<{ translatedResume: ResumeData; language: string; note?: string }> {
+  const res = await fetch('/api/translate-resume', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return handleJsonResponse<{ translatedResume: ResumeData; language: string; note?: string }>(res);
+}
+
+export async function gradeInterviewAnswer(params: {
+  question: string;
+  answer: string;
+  jobDescription: string;
+  llmProvider?: string;
+  llmModel?: string;
+}): Promise<{ score: number; strengths: string[]; improvements: string[]; sampleUpgrade: string }> {
+  const res = await fetch('/api/interview-feedback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return handleJsonResponse<{ score: number; strengths: string[]; improvements: string[]; sampleUpgrade: string }>(res);
 }

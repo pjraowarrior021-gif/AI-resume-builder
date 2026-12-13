@@ -1,5 +1,6 @@
-import { FileUp, Image as ImageIcon, Plus, Target, Trash2 } from 'lucide-react';
-import type { ChangeEvent } from 'react';
+import { FileUp, Image as ImageIcon, Link2, Plus, Sparkles, Target, Trash2 } from 'lucide-react';
+import { useState, type ChangeEvent } from 'react';
+import { fetchJobFromUrl } from '../api/client';
 import type { ImagePlacement, ResumeImage, TailoringPreferences } from '../types/resume';
 
 interface InputPanelProps {
@@ -20,6 +21,7 @@ interface InputPanelProps {
   isUploading: boolean;
   isAnalyzing: boolean;
   uploadedFilename: string | null;
+  onOpenWizard?: () => void;
 }
 
 const PLACEMENT_OPTIONS: { value: ImagePlacement; label: string }[] = [
@@ -48,7 +50,29 @@ export function InputPanel({
   isUploading,
   isAnalyzing,
   uploadedFilename,
+  onOpenWizard,
 }: InputPanelProps) {
+  const [jdUrl, setJdUrl] = useState('');
+  const [isFetchingUrl, setIsFetchingUrl] = useState(false);
+  const [urlError, setUrlError] = useState<string | null>(null);
+
+  const handleFetchJdUrl = async () => {
+    if (!jdUrl.trim()) return;
+    setIsFetchingUrl(true);
+    setUrlError(null);
+    try {
+      const res = await fetchJobFromUrl(jdUrl.trim());
+      onJobDescriptionChange(res.description);
+      if (res.title && !preferences.targetRole.trim()) {
+        onPreferencesChange({ ...preferences, targetRole: res.title.slice(0, 80) });
+      }
+      setJdUrl('');
+    } catch (err) {
+      setUrlError(err instanceof Error ? err.message : 'Failed to fetch job URL.');
+    } finally {
+      setIsFetchingUrl(false);
+    }
+  };
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) onFileUpload(file);
@@ -83,6 +107,17 @@ export function InputPanel({
           <label htmlFor="resume-text-input" className="text-sm font-semibold text-[#18181B]">
             1. Existing Resume
           </label>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {onOpenWizard && (
+              <button
+                type="button"
+                onClick={onOpenWizard}
+                className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-md border border-[#E5E0D8] bg-white px-2.5 py-1 text-xs font-semibold text-[#9F1239] transition hover:bg-[#FFF1F2]"
+              >
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                Start from Scratch
+              </button>
+            )}
           <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D0C4] bg-[#FAF8F5] px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#F2EDE4] focus-within:ring-2 focus-within:ring-[#9F1239] sm:min-h-[34px]">
             <FileUp className="h-3.5 w-3.5 text-[#9F1239]" aria-hidden="true" />
             {isUploading ? 'Extracting...' : 'Upload PDF / DOCX / TXT'}
@@ -94,6 +129,7 @@ export function InputPanel({
               disabled={isUploading}
             />
           </label>
+          </div>
         </div>
         {uploadedFilename && (
           <p className="mb-2 text-xs font-medium text-[#047857]">Loaded: {uploadedFilename}</p>
@@ -202,6 +238,26 @@ export function InputPanel({
             3. Target Job Description &amp; Preferences
           </label>
         </div>
+        <div className="mb-2.5 flex gap-1.5">
+          <input
+            type="url"
+            aria-label="Job posting URL"
+            value={jdUrl}
+            onChange={(e) => setJdUrl(e.target.value)}
+            placeholder="Paste Greenhouse / Lever / job URL to import..."
+            className="flex-1 rounded-md border border-[#D6D0C4] bg-[#FAF8F5] px-2.5 py-1.5 text-xs text-[#18181B] placeholder-[#71717A] focus:border-[#9F1239] focus:outline-none"
+          />
+          <button
+            type="button"
+            disabled={isFetchingUrl || !jdUrl.trim()}
+            onClick={() => void handleFetchJdUrl()}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#D6D0C4] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] disabled:opacity-50"
+          >
+            <Link2 className="h-3.5 w-3.5 text-[#9F1239]" aria-hidden="true" />
+            {isFetchingUrl ? 'Fetching...' : 'Fetch URL'}
+          </button>
+        </div>
+        {urlError && <p className="mb-2 text-[11px] text-[#9F1239]">{urlError}</p>}
         <textarea
           id="jd-input"
           value={jobDescription}

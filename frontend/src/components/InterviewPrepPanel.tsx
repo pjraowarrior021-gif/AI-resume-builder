@@ -1,4 +1,6 @@
-import { HelpCircle } from 'lucide-react';
+import { HelpCircle, MessageSquare, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import { gradeInterviewAnswer } from '../api/client';
 import type { InterviewPrepResponse } from '../types/resume';
 
 interface InterviewPrepPanelProps {
@@ -6,6 +8,7 @@ interface InterviewPrepPanelProps {
   prep: InterviewPrepResponse | null;
   isGenerating: boolean;
   onGenerate: () => void;
+  jobDescription?: string;
 }
 
 export function InterviewPrepPanel({
@@ -13,7 +16,26 @@ export function InterviewPrepPanel({
   prep,
   isGenerating,
   onGenerate,
+  jobDescription = '',
 }: InterviewPrepPanelProps) {
+  const [activeIdx, setActiveIdx] = useState<number | null>(null);
+  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [gradingIdx, setGradingIdx] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState<
+    Record<number, { score: number; strengths: string[]; improvements: string[]; sampleUpgrade: string }>
+  >({});
+
+  const handleGrade = async (idx: number, question: string) => {
+    const answer = (answers[idx] || '').trim();
+    if (!answer) return;
+    setGradingIdx(idx);
+    try {
+      const res = await gradeInterviewAnswer({ question, answer, jobDescription });
+      setFeedback((prev) => ({ ...prev, [idx]: res }));
+    } finally {
+      setGradingIdx(null);
+    }
+  };
   return (
     <div className="space-y-4 rounded-lg border border-[#E5E0D8] bg-white p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E0D8] pb-3">
@@ -49,6 +71,14 @@ export function InterviewPrepPanel({
                 <span className="rounded border border-[#D6D0C4] bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#9F1239]">
                   {item.category}
                 </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveIdx((cur) => (cur === idx ? null : idx))}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#D6D0C4] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#18181B] hover:border-[#9F1239] hover:text-[#9F1239]"
+                >
+                  <MessageSquare className="h-3 w-3" aria-hidden="true" />
+                  {activeIdx === idx ? 'Hide Practice' : 'Practice Answer'}
+                </button>
               </div>
               <p className="text-xs font-bold text-[#18181B]">{item.question}</p>
               <p className="mt-1 text-[11px] text-[#52525B]">
@@ -57,6 +87,42 @@ export function InterviewPrepPanel({
               <p className="mt-1.5 rounded border border-emerald-200 bg-emerald-50/70 p-2 text-xs text-emerald-950">
                 <span className="font-semibold">Talking Point:</span> {item.talkingPoint}
               </p>
+              {activeIdx === idx && (
+                <div className="mt-3 space-y-2 rounded-md border border-[#D6D0C4] bg-white p-3">
+                  <textarea
+                    rows={3}
+                    placeholder="Draft your STAR response (Situation, Task, Action, Result with metrics)..."
+                    value={answers[idx] || ''}
+                    onChange={(e) => setAnswers((prev) => ({ ...prev, [idx]: e.target.value }))}
+                    className="w-full rounded border border-[#D6D0C4] p-2 text-xs text-[#18181B] focus:border-[#9F1239] focus:outline-none"
+                  />
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      disabled={gradingIdx === idx || !(answers[idx] || '').trim()}
+                      onClick={() => void handleGrade(idx, item.question)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#18181B] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#27272A] disabled:opacity-50"
+                    >
+                      <Sparkles className="h-3 w-3" aria-hidden="true" />
+                      {gradingIdx === idx ? 'Evaluating...' : 'Evaluate STAR Answer'}
+                    </button>
+                  </div>
+                  {feedback[idx] && (
+                    <div className="space-y-1.5 rounded border border-[#E5E0D8] bg-[#FAF8F5] p-2.5 text-[11px]">
+                      <p className="font-bold text-[#9F1239]">STAR Score: {feedback[idx].score}/100</p>
+                      <p className="text-emerald-900">
+                        <span className="font-semibold">Strengths:</span> {feedback[idx].strengths.join(' · ')}
+                      </p>
+                      <p className="text-amber-900">
+                        <span className="font-semibold">Next polish:</span> {feedback[idx].improvements.join(' · ')}
+                      </p>
+                      <p className="text-[#18181B]">
+                        <span className="font-semibold">Upgraded framing:</span> {feedback[idx].sampleUpgrade}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>
