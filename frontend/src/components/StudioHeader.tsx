@@ -53,17 +53,17 @@ export function StudioHeader({
         Skip to workspace
       </a>
 
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-[#18181B] font-editorial text-lg font-bold text-[#FAF8F5]">
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[#18181B] font-editorial text-base font-bold text-[#FAF8F5] sm:h-9 sm:w-9 sm:text-lg">
               F
             </div>
             <div>
-              <h1 className="font-editorial text-lg font-bold tracking-tight text-[#18181B]">
+              <h1 className="font-editorial text-base font-bold tracking-tight text-[#18181B] sm:text-lg">
                 FolioPress
               </h1>
-              <p className="text-[11px] text-[#52525B]">
+              <p className="hidden text-[11px] text-[#52525B] sm:block">
                 Resume Tailoring &amp; Print Studio
               </p>
             </div>
@@ -128,7 +128,7 @@ export function StudioHeader({
           </ol>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <div
             role="group"
             aria-label="Interface complexity"
@@ -139,7 +139,7 @@ export function StudioHeader({
                 key={m}
                 type="button"
                 onClick={() => onExperienceModeChange(m)}
-                className={`min-h-[32px] cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-semibold capitalize transition ${
+                className={`min-h-[30px] cursor-pointer rounded-md px-2 py-1 text-[11px] font-semibold capitalize transition sm:px-2.5 ${
                   experienceMode === m
                     ? 'bg-white text-[#18181B] shadow-xs'
                     : 'text-[#52525B] hover:text-[#18181B]'
@@ -153,7 +153,7 @@ export function StudioHeader({
             type="button"
             onClick={onOpenTour}
             title="Open 4-step Quick Start Guide"
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-md border border-[#D6D0C4] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] sm:min-h-[36px]"
+            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-md border border-[#D6D0C4] bg-white px-2 py-1 text-[11px] font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] sm:min-h-[36px] sm:px-2.5 sm:text-xs"
           >
             <HelpCircle className="h-3.5 w-3.5 text-[#9F1239]" aria-hidden="true" />
             Guide
@@ -162,40 +162,40 @@ export function StudioHeader({
             type="button"
             onClick={onSaveVersion}
             disabled={!hasActiveResume}
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D0C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-[36px]"
+            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-md border border-[#D6D0C4] bg-white px-2 py-1 text-[11px] font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-[36px] sm:gap-1.5 sm:px-3 sm:text-xs"
           >
             <Bookmark className="h-3.5 w-3.5 text-[#9F1239]" aria-hidden="true" />
-            Save Version
+            <span>Save<span className="hidden sm:inline"> Version</span></span>
           </button>
           <button
             type="button"
             aria-expanded={showSaved}
             onClick={onToggleSaved}
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D0C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] sm:min-h-[36px]"
+            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-md border border-[#D6D0C4] bg-white px-2 py-1 text-[11px] font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] sm:min-h-[36px] sm:px-3 sm:text-xs"
           >
             Saved ({savedCount})
           </button>
           <button
             type="button"
             onClick={onLoadSample}
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D0C4] bg-[#FAF8F5] px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#F2EDE4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] sm:min-h-[36px]"
+            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-md border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 text-[11px] font-semibold text-[#18181B] transition hover:bg-[#F2EDE4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] sm:min-h-[36px] sm:px-3 sm:text-xs"
           >
-            Load Sample Resume
+            <span><span className="hidden sm:inline">Load </span>Sample<span className="hidden sm:inline"> Resume</span></span>
           </button>
           <button
             type="button"
             aria-expanded={showSettings}
             onClick={onToggleSettings}
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D0C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] sm:min-h-[36px]"
+            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-md border border-[#D6D0C4] bg-white px-2 py-1 text-[11px] font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] sm:min-h-[36px] sm:gap-1.5 sm:px-3 sm:text-xs"
           >
             <SlidersHorizontal className="h-3.5 w-3.5 text-[#52525B]" aria-hidden="true" />
-            Model Settings
+            <span><span className="hidden sm:inline">Model </span>Settings</span>
           </button>
           <button
             type="button"
             aria-label={themeMode === 'dark' ? 'Switch to light studio theme' : 'Switch to dark studio theme'}
             onClick={onToggleTheme}
-            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-md border border-[#D6D0C4] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] sm:min-h-[36px]"
+            className="inline-flex min-h-[34px] cursor-pointer items-center justify-center rounded-md border border-[#D6D0C4] bg-white px-2 py-1 text-xs font-semibold text-[#18181B] transition hover:bg-[#FAF8F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F1239] sm:min-h-[36px] sm:px-2.5 sm:py-1.5"
           >
             {themeMode === 'dark' ? (
               <Sun className="h-4 w-4 text-amber-600" aria-hidden="true" />
