@@ -11,7 +11,8 @@ import {
   Share2,
   Upload,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { decodeSharePayload } from './utils/resumeDiagnostics';
 import { AgentChatColumn } from './components/AgentChatColumn';
 import { AtsParserView } from './components/AtsParserView';
 import { AtsScoreCard } from './components/AtsScoreCard';
@@ -66,6 +67,30 @@ export function App() {
   const importInputRef = useRef<HTMLInputElement | null>(null);
 
   const ws = useResumeWorkspace();
+  const [sharedViewStats, setSharedViewStats] = useState<{ views: number } | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const shareParam = params.get('share');
+    if (shareParam) {
+      try {
+        const decoded = decodeSharePayload(shareParam);
+        ws.handleWizardComplete(decoded.resume);
+        ws.setTemplate(decoded.template as typeof ws.template);
+        const key = `foliopress_share_views_${shareParam.slice(0, 16)}`;
+        const views = Number(localStorage.getItem(key) || '0') + 1;
+        localStorage.setItem(key, String(views));
+        setSharedViewStats({ views });
+      } catch {
+        // ignore invalid share token
+      }
+    }
+    const jobUrlParam = params.get('jobUrl');
+    if (jobUrlParam) {
+      ws.setStatusNote(`Clipped job URL from extension: ${jobUrlParam}`);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const career = useCareerSuite({
     activeResume: ws.activeResume,
     jobDescription: ws.jobDescription,
@@ -137,6 +162,24 @@ export function App() {
           {ws.statusNote}
         </div>
 
+        {sharedViewStats && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1E3A8A]/30 bg-[#EFF6FF] px-4 py-2.5 text-xs text-[#1E3A8A]">
+            <span>
+              <strong>Shared Resume View:</strong> Opened {sharedViewStats.views}x in this browser session.
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setSharedViewStats(null);
+                window.history.replaceState({}, '', '/');
+              }}
+              className="cursor-pointer rounded bg-[#1E3A8A] px-2.5 py-1 text-[11px] font-semibold text-white"
+            >
+              Clone into Studio
+            </button>
+          </div>
+        )}
+
         {ws.error && (
           <div
             role="alert"
@@ -178,6 +221,10 @@ export function App() {
                 coverLetter={career.coverLetter}
                 isGenerating={career.isGeneratingCover}
                 onGenerate={() => void career.handleGenerateCoverLetter()}
+                resume={ws.activeResume}
+                jobDescription={ws.jobDescription}
+                preferences={ws.preferences}
+                missingKeywords={ws.gapAnalysis?.missingKeywords ?? []}
               />
             )}
             {career.careerTab === 'interview' && (

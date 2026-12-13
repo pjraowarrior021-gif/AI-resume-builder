@@ -712,6 +712,62 @@ export default async function handler(req) {
       });
     }
 
+    if (path === '/outreach-email') {
+      const llm = await tryInvokeLlm(
+        body,
+        'Generate 3 concise outreach messages grounded in the candidate resume and target role: JSON {"inmail": {"subject": "...", "body": "..."}, "referral": {"subject": "...", "body": "..."}, "thankYou": {"subject": "...", "body": "..."}}.',
+        JSON.stringify(body),
+      );
+      if (llm && llm.inmail) return Response.json(llm);
+
+      const name = body.resume?.contact?.name || 'Candidate';
+      const role = body.preferences?.targetRole || body.resume?.experience?.[0]?.role || 'Software Engineer';
+      const topBullet = body.resume?.experience?.[0]?.bullets?.[0] || 'Delivered measurable production system improvements.';
+      return Response.json({
+        inmail: {
+          subject: `${role} Application - ${name}`,
+          body: `Hi Hiring Team,\n\nI noticed you are hiring for ${role}. Recently, I ${topBullet.charAt(0).toLowerCase() + topBullet.slice(1)} Would welcome a brief 10-minute chat to share how I can help your team.\n\nBest,\n${name}`,
+        },
+        referral: {
+          subject: `Quick question about ${role} role`,
+          body: `Hi,\n\nI am applying for the ${role} opening and saw your work on the team. My background includes: ${topBullet} If you are open to it, I would appreciate a referral or any team context.\n\nThanks,\n${name}`,
+        },
+        thankYou: {
+          subject: `Thank you - ${role} conversation`,
+          body: `Hi,\n\nThank you for speaking with me about the ${role} role. Our discussion around system reliability aligned closely with my experience (${topBullet}). Looking forward to next steps.\n\nBest,\n${name}`,
+        },
+      });
+    }
+
+    if (path === '/skill-gap-projects') {
+      const missing = Array.isArray(body.missingKeywords) ? body.missingKeywords.slice(0, 6) : [];
+      const llm = await tryInvokeLlm(
+        body,
+        'Generate 2 weekend portfolio mini-projects that prove the missing skills. Return JSON {"projects": [{"title": "...", "skillsCovered": ["..."], "weekendPlan": "...", "resumeBullet": "..."}]}.',
+        JSON.stringify({ missingKeywords: missing, targetRole: body.preferences?.targetRole || '' }),
+      );
+      if (llm && Array.isArray(llm.projects)) return Response.json(llm);
+
+      const skillsA = missing.slice(0, 3);
+      const skillsB = missing.slice(3, 6);
+      return Response.json({
+        projects: [
+          {
+            title: `${skillsA[0] || 'Cloud'} Telemetry & Benchmark Service`,
+            skillsCovered: skillsA.length ? skillsA : ['Docker', 'Redis', 'Observability'],
+            weekendPlan: 'Build a containerized API with automated load testing, structured metrics, and a live health dashboard.',
+            resumeBullet: `Engineered a benchmarked ${(skillsA.join(', ') || 'Docker & Redis')} service handling 5k req/s with sub-30ms p95 latency.`,
+          },
+          {
+            title: `${skillsB[0] || 'Distributed'} Event Pipeline Demo`,
+            skillsCovered: skillsB.length ? skillsB : ['Kafka', 'PostgreSQL', 'CI/CD'],
+            weekendPlan: 'Implement an idempotent queue worker with dead-letter retry handling and GitHub Actions integration tests.',
+            resumeBullet: `Built an idempotent ${(skillsB.join(', ') || 'event-driven')} pipeline with 100% automated integration test coverage.`,
+          },
+        ],
+      });
+    }
+
     return Response.json({ detail: `Unsupported endpoint ${path}` }, { status: 404 });
   } catch (err) {
     return Response.json({ detail: err instanceof Error ? err.message : 'Request failed' }, { status: 400 });

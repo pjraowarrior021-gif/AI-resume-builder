@@ -262,3 +262,48 @@ export async function gradeInterviewAnswer(params: {
   });
   return handleJsonResponse<{ score: number; strengths: string[]; improvements: string[]; sampleUpgrade: string }>(res);
 }
+
+
+export interface OutreachEmailsResponse {
+  inmail: { subject: string; body: string };
+  referral: { subject: string; body: string };
+  thankYou: { subject: string; body: string };
+}
+
+export interface SkillGapProjectsResponse {
+  projects: Array<{
+    title: string;
+    skillsCovered: string[];
+    weekendPlan: string;
+    resumeBullet: string;
+  }>;
+}
+
+export async function generateOutreachEmails(params: {
+  resume: ResumeData;
+  jobDescription: string;
+  preferences: TailoringPreferences;
+  llmProvider?: string;
+  llmModel?: string;
+}): Promise<OutreachEmailsResponse> {
+  const res = await fetch('/api/outreach-email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return handleJsonResponse<OutreachEmailsResponse>(res);
+}
+
+export async function generateSkillGapProjects(params: {
+  missingKeywords: string[];
+  preferences: TailoringPreferences;
+  llmProvider?: string;
+  llmModel?: string;
+}): Promise<SkillGapProjectsResponse> {
+  const res = await fetch('/api/skill-gap-projects', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return handleJsonResponse<SkillGapProjectsResponse>(res);
+}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>FolioPress Autofill</title>
+    <style>
+      body { font-family: system-ui, sans-serif; width: 320px; margin: 0; padding: 14px; background: #faf8f5; color: #18181b; }
+      h1 { font-size: 14px; margin: 0 0 6px; }
+      p { font-size: 11px; color: #52525b; margin: 0 0 10px; }
+      input[type=file] { font-size: 11px; margin-bottom: 10px; width: 100%; }
+      button { width: 100%; padding: 8px 12px; border: 0; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; margin-bottom: 6px; }
+      .primary { background: #9f1239; color: #fff; }
+      .secondary { background: #18181b; color: #fff; }
+      #status { font-size: 11px; color: #047857; min-height: 16px; }
+    </style>
+  </head>
+  <body>
+    <h1>FolioPress Job Autofill</h1>
+    <p>Import your <code>foliopress-autofill.json</code> once, then click Autofill on any job application page.</p>
+    <input id="file" type="file" accept=".json" />
+    <button id="fill" class="primary">Autofill This Application</button>
+    <button id="clip" class="secondary">Open Job in FolioPress</button>
+    <div id="status"></div>
+    <script src="popup.js"></script>
+  </body>
+</html>

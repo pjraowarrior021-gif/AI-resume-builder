@@ -168,3 +168,92 @@ export async function decryptResumeBackup(payloadJson: string, passphrase: strin
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
   return JSON.parse(new TextDecoder().decode(plain)) as ResumeData;
 }
+
+export function encodeSharePayload(
+  resume: ResumeData,
+  template: string,
+): string {
+  const minimal: ResumeData = {
+    ...resume,
+    images: resume.images.filter((i) => i.dataUrl.length < 48000),
+  };
+  const json = JSON.stringify({ r: minimal, t: template });
+  const bytes = new TextEncoder().encode(json);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    bin += String.fromCharCode(bytes[i]!);
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export function decodeSharePayload(encoded: string): { resume: ResumeData; template: string } {
+  const b64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+  const parsed = JSON.parse(new TextDecoder().decode(bytes)) as { r: ResumeData; t: string };
+  if (!parsed?.r?.contact?.name) {
+    throw new Error('Invalid shared resume link.');
+  }
+  return { resume: parsed.r, template: parsed.t || 'meridian-exec' };
+}
+
+export async function syncToGitHubGist(
+  resume: ResumeData,
+  token: string,
+  existingGistId?: string,
+): Promise<{ gistId: string; url: string }> {
+  const cleanToken = token.trim();
+  if (!cleanToken) throw new Error('GitHub Personal Access Token is required.');
+  const method = existingGistId?.trim() ? 'PATCH' : 'POST';
+  const endpoint = existingGistId?.trim()
+    ? `https://api.github.com/gists/${encodeURIComponent(existingGistId.trim())}`
+    : 'https://api.github.com/gists';
+  const res = await fetch(endpoint, {
+    method,
+    headers: {
+      Authorization: `Bearer ${cleanToken}`,
+      Accept: 'application/vnd.github+json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      description: 'FolioPress Resume Sync Backup',
+      public: false,
+      files: {
+        'foliopress-resume.json': {
+          content: JSON.stringify(resume, null, 2),
+        },
+      },
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`GitHub Gist sync failed (${res.status}).`);
+  }
+  const data = (await res.json()) as { id: string; html_url: string };
+  return { gistId: data.id, url: data.html_url };
+}
+
+export async function restoreFromGitHubGist(
+  token: string,
+  gistId: string,
+): Promise<ResumeData> {
+  const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId.trim())}`, {
+    headers: {
+      Authorization: `Bearer ${token.trim()}`,
+      Accept: 'application/vnd.github+json',
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`Could not fetch Gist (${res.status}).`);
+  }
+  const data = (await res.json()) as {
+    files?: Record<string, { content?: string }>;
+  };
+  const fileContent = data.files?.['foliopress-resume.json']?.content;
+  if (!fileContent) {
+    throw new Error('Gist does not contain foliopress-resume.json.');
+  }
+  return JSON.parse(fileContent) as ResumeData;
+}

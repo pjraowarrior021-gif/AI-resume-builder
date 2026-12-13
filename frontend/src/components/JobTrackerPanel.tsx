@@ -33,6 +33,7 @@ export function JobTrackerPanel({
   const [salary, setSalary] = useState('');
   const [notes, setNotes] = useState('');
   const [snapshotId, setSnapshotId] = useState('');
+  const [compInputs, setCompInputs] = useState<Record<string, { base: number; bonus: number; equity: number }>>({});
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -202,27 +203,57 @@ export function JobTrackerPanel({
       {offerOrCompJobs.length > 0 && (
         <div className="rounded-md border border-[#E5E0D8] p-3.5">
           <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wide text-[#9F1239]">
-            Offer &amp; Compensation Comparison
+            Interactive Offer &amp; Compensation Calculator
           </h4>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-[#E5E0D8] text-[11px] uppercase text-[#52525B]">
-                  <th className="py-1.5 pr-4">Company</th>
-                  <th className="py-1.5 pr-4">Role</th>
-                  <th className="py-1.5 pr-4">Stage</th>
-                  <th className="py-1.5">Compensation</th>
+                  <th className="py-1.5 pr-3">Company</th>
+                  <th className="py-1.5 pr-3">Role</th>
+                  <th className="py-1.5 pr-3">Base ($)</th>
+                  <th className="py-1.5 pr-3">Bonus ($)</th>
+                  <th className="py-1.5 pr-3">Equity/yr ($)</th>
+                  <th className="py-1.5">Total Comp</th>
                 </tr>
               </thead>
               <tbody>
-                {offerOrCompJobs.map((j) => (
-                  <tr key={j.id} className="border-b border-[#E5E0D8]/60">
-                    <td className="py-1.5 pr-4 font-semibold">{j.company}</td>
-                    <td className="py-1.5 pr-4">{j.role}</td>
-                    <td className="py-1.5 pr-4 capitalize">{j.status}</td>
-                    <td className="py-1.5 font-semibold text-[#047857]">{j.salary || 'TBD'}</td>
-                  </tr>
-                ))}
+                {offerOrCompJobs.map((j) => {
+                  const parsedNum = Number(String(j.salary || '').replace(/[^0-9]/g, '')) || 120000;
+                  const c = compInputs[j.id] ?? { base: parsedNum, bonus: 15000, equity: 20000 };
+                  const total = c.base + c.bonus + c.equity;
+                  return (
+                    <tr key={j.id} className="border-b border-[#E5E0D8]/60">
+                      <td className="py-1.5 pr-3 font-semibold">{j.company}</td>
+                      <td className="py-1.5 pr-3">{j.role}</td>
+                      <td className="py-1.5 pr-3">
+                        <input
+                          type="number"
+                          value={c.base}
+                          onChange={(e) => setCompInputs((p) => ({ ...p, [j.id]: { ...c, base: Number(e.target.value) || 0 } }))}
+                          className="w-24 rounded border border-[#D6D0C4] px-1.5 py-0.5 text-xs"
+                        />
+                      </td>
+                      <td className="py-1.5 pr-3">
+                        <input
+                          type="number"
+                          value={c.bonus}
+                          onChange={(e) => setCompInputs((p) => ({ ...p, [j.id]: { ...c, bonus: Number(e.target.value) || 0 } }))}
+                          className="w-20 rounded border border-[#D6D0C4] px-1.5 py-0.5 text-xs"
+                        />
+                      </td>
+                      <td className="py-1.5 pr-3">
+                        <input
+                          type="number"
+                          value={c.equity}
+                          onChange={(e) => setCompInputs((p) => ({ ...p, [j.id]: { ...c, equity: Number(e.target.value) || 0 } }))}
+                          className="w-20 rounded border border-[#D6D0C4] px-1.5 py-0.5 text-xs"
+                        />
+                      </td>
+                      <td className="py-1.5 font-bold text-[#047857]">${total.toLocaleString()}/yr</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

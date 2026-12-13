@@ -1,7 +1,17 @@
-import { HelpCircle, MessageSquare, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { HelpCircle, MessageSquare, Mic, MicOff, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { gradeInterviewAnswer } from '../api/client';
 import type { InterviewPrepResponse } from '../types/resume';
+
+interface SpeechRecognitionLike {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
 
 interface InterviewPrepPanelProps {
   hasResume: boolean;
@@ -24,6 +34,58 @@ export function InterviewPrepPanel({
   const [feedback, setFeedback] = useState<
     Record<number, { score: number; strengths: string[]; improvements: string[]; sampleUpgrade: string }>
   >({});
+  const [recordingIdx, setRecordingIdx] = useState<number | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState<number>(120);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+
+  useEffect(() => {
+    if (recordingIdx === null) return undefined;
+    const timer = window.setInterval(() => {
+      setSecondsLeft((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [recordingIdx]);
+
+  const toggleVoicePractice = (idx: number) => {
+    if (recordingIdx === idx) {
+      recognitionRef.current?.stop();
+      setRecordingIdx(null);
+      return;
+    }
+    const win = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionLike;
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+    };
+    const Ctor = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!Ctor) {
+      setRecordingIdx(idx);
+      setSecondsLeft(120);
+      return;
+    }
+    const rec = new Ctor();
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.lang = 'en-US';
+    rec.onresult = (ev) => {
+      const text = Array.from(ev.results)
+        .map((r) => r[0]?.transcript ?? '')
+        .join(' ')
+        .trim();
+      if (text) {
+        setAnswers((prev) => ({ ...prev, [idx]: text }));
+      }
+    };
+    rec.onend = () => setRecordingIdx(null);
+    recognitionRef.current = rec;
+    setSecondsLeft(120);
+    setRecordingIdx(idx);
+    rec.start();
+  };
+
+  const countFillers = (text: string) => {
+    const matches = text.match(/\b(um|uh|like|basically|actually|literally)\b/gi);
+    return matches ? matches.length : 0;
+  };
 
   const handleGrade = async (idx: number, question: string) => {
     const answer = (answers[idx] || '').trim();
@@ -96,7 +158,24 @@ export function InterviewPrepPanel({
                     onChange={(e) => setAnswers((prev) => ({ ...prev, [idx]: e.target.value }))}
                     className="w-full rounded border border-[#D6D0C4] p-2 text-xs text-[#18181B] focus:border-[#9F1239] focus:outline-none"
                   />
-                  <div className="flex justify-end">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-[11px] text-[#52525B]">
+                      <button
+                        type="button"
+                        onClick={() => toggleVoicePractice(idx)}
+                        className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2.5 py-1 text-[11px] font-semibold ${
+                          recordingIdx === idx
+                            ? 'border-[#9F1239] bg-[#9F1239] text-white'
+                            : 'border-[#D6D0C4] bg-[#FAF8F5] text-[#18181B]'
+                        }`}
+                      >
+                        {recordingIdx === idx ? <MicOff className="h-3 w-3" /> : <Mic className="h-3 w-3" />}
+                        {recordingIdx === idx ? `Stop (${secondsLeft}s)` : 'Voice Mic'}
+                      </button>
+                      <span>
+                        Words: {(answers[idx] || '').trim().split(/\s+/).filter(Boolean).length} · Fillers: {countFillers(answers[idx] || '')}
+                      </span>
+                    </div>
                     <button
                       type="button"
                       disabled={gradingIdx === idx || !(answers[idx] || '').trim()}

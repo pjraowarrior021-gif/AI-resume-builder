@@ -129,7 +129,9 @@ class PdfDocBuilder {
     this.pageW = isA4 ? 595.28 : 612;
     this.pageH = isA4 ? 841.89 : 792;
     this.style = style;
+    this.fontStyle = fontStyle;
     this.isSerif = fontStyle === 'editorial' || fontStyle === 'classic';
+    this.isAllSerif = fontStyle === 'classic';
     this.pages = [];
     this.currentOps = [];
     this.images = [];
@@ -194,10 +196,10 @@ class PdfDocBuilder {
   text(str, x, y, size, rgb, variant = 'regular') {
     const clean = sanitizePdfText(str);
     if (!clean) return;
-    let fontRef = '/F1';
+    let fontRef = this.isAllSerif ? '/F5' : '/F1';
     if (variant === 'bold') fontRef = this.isSerif ? '/F4' : '/F2';
     else if (variant === 'italic') fontRef = '/F3';
-    else if (variant === 'sans-bold') fontRef = '/F2';
+    else if (variant === 'sans-bold') fontRef = this.isAllSerif ? '/F4' : '/F2';
     else if (variant === 'sans') fontRef = '/F1';
     this.currentOps.push(`BT ${fontRef} ${size.toFixed(2)} Tf ${rgbFill(rgb)} ${x.toFixed(2)} ${y.toFixed(2)} Td (${clean}) Tj ET`);
   }

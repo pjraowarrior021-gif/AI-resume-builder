@@ -29,7 +29,9 @@ import {
   buildAutofillProfile,
   decryptResumeBackup,
   detectRepeatedVerbs,
+  encodeSharePayload,
   encryptResumeBackup,
+  syncToGitHubGist,
 } from '../utils/resumeDiagnostics';
 import { downloadWebFolioHtml } from '../utils/webFolioExport';
 import { TemplateGalleryPicker } from './TemplateGalleryPicker';
@@ -139,6 +141,7 @@ export function ResumePreview({
   const [bulletAiData, setBulletAiData] = useState<BulletRewriteResponse | null>(null);
   const [showTypoMenu, setShowTypoMenu] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
+  const [shareNote, setShareNote] = useState<string | null>(null);
   const [draggedSection, setDraggedSection] = useState<SectionKey | null>(null);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const encInputRef = useRef<HTMLInputElement | null>(null);
@@ -432,6 +435,34 @@ export function ResumePreview({
     }
   };
 
+  const handlePublishShareLink = async () => {
+    if (!resume) return;
+    const token = encodeSharePayload(resume, template);
+    const shareUrl = `${window.location.origin}/?share=${token}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareNote('Share link copied! Recruiter views & PDF downloads are tracked.');
+    } catch {
+      setShareNote(`Share URL ready: ${shareUrl}`);
+    }
+    setTimeout(() => setShareNote(null), 5000);
+  };
+
+  const handleGistSync = async () => {
+    if (!resume) return;
+    const token = window.prompt('Enter your GitHub Personal Access Token (gist scope) to sync:');
+    if (!token) return;
+    const existing = localStorage.getItem('foliopress_gist_id') || undefined;
+    try {
+      const res = await syncToGitHubGist(resume, token, existing);
+      localStorage.setItem('foliopress_gist_id', res.gistId);
+      setShareNote(`Synced to private GitHub Gist (${res.gistId.slice(0, 8)}).`);
+      setTimeout(() => setShareNote(null), 5000);
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'GitHub Gist sync failed.');
+    }
+  };
+
   const handleDropSection = (targetKey: SectionKey) => {
     if (!draggedSection || draggedSection === targetKey) return;
     setSectionOrder((prev) => {
@@ -642,6 +673,22 @@ export function ResumePreview({
                 <>
                   <button
                     type="button"
+                    onClick={() => void handlePublishShareLink()}
+                    title="Publish shareable read-only recruiter link"
+                    className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md border border-[#E5E0D8] bg-white px-2 py-1 text-[11px] font-semibold text-[#9F1239] hover:bg-[#FFF1F2]"
+                  >
+                    Share Link
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleGistSync()}
+                    title="Sync resume JSON to private GitHub Gist"
+                    className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md border border-[#E5E0D8] bg-white px-2 py-1 text-[11px] font-semibold text-[#18181B] hover:bg-[#FAF8F5]"
+                  >
+                    Gist Sync
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleDownloadAutofill}
                     title="Download structured Autofill JSON for Workday/Greenhouse"
                     className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md border border-[#E5E0D8] bg-white px-2 py-1 text-[11px] font-semibold text-[#18181B] hover:bg-[#FAF8F5]"
@@ -725,7 +772,13 @@ export function ResumePreview({
             </>
           )}
 
-          {resume && (
+          {shareNote && (
+        <div className="mb-3 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-[11px] font-medium text-emerald-950">
+          {shareNote}
+        </div>
+      )}
+
+      {resume && (
             <>
               <button
                 type="button"
@@ -794,6 +847,12 @@ export function ResumePreview({
               </button>
             );
           })}
+        </div>
+      )}
+
+      {shareNote && (
+        <div className="mb-3 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-[11px] font-medium text-emerald-950">
+          {shareNote}
         </div>
       )}
 

@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "FolioPress Job Autofill",
+  "version": "1.0.0",
+  "description": "1-click autofill for Workday, Greenhouse, Lever, and Ashby using your FolioPress autofill JSON.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "FolioPress Autofill"
+  }
+}
