@@ -1,3 +1,5 @@
+import { buildResumePdf } from './pdfBuilder.mjs';
+
 const BACKUP_ORIGIN = 'https://foliopress-backup-origin.netlify.app';
 
 const SKILL_LEXICON = [
@@ -365,32 +367,6 @@ function applyOfflineChatEdit(currentResume, instruction) {
   };
 }
 
-function buildMinimalPdf(resume) {
-  const name = (resume?.contact?.name || 'Tailored Resume').replace(/[()\\]/g, '');
-  const summary = (resume?.summary || '').slice(0, 110).replace(/[()\\]/g, '');
-  const stream = `BT /F1 16 Tf 54 740 Td (${name}) Tj /F1 10 Tf 0 -22 Td (${summary}) Tj ET`;
-  const objs = [
-    '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
-    '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
-    '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj',
-    `4 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj`,
-    '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
-  ];
-  let pdf = '%PDF-1.4\n';
-  const offsets = [0];
-  for (const o of objs) {
-    offsets.push(pdf.length);
-    pdf += `${o}\n`;
-  }
-  const xrefPos = pdf.length;
-  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
-  for (let i = 1; i < offsets.length; i += 1) {
-    pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
-  }
-  pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
-  return new TextEncoder().encode(pdf);
-}
-
 export default async function handler(req) {
   const url = new URL(req.url);
   const path = url.pathname.replace(/^\/\.netlify\/functions\/api/, '').replace(/^\/api/, '');
@@ -449,7 +425,7 @@ export default async function handler(req) {
     const body = await req.json();
 
     if (path === '/export/pdf') {
-      const pdfBytes = buildMinimalPdf(body.resume);
+      const pdfBytes = buildResumePdf(body.resume, body.template, body.density, body.fontStyle);
       return new Response(pdfBytes, {
         status: 200,
         headers: {
