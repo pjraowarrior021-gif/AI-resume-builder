@@ -11,3 +11,4 @@ logs/
 .netlify/
 _netlify_*/
 *.tsbuildinfo
+out/

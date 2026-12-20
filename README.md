@@ -144,3 +144,21 @@ npm run build
 cd backend-rs
 cargo test
 ```
+
+## PR Artifacts
+
+The Assessment recipe requires Node.js 22+ and an authenticated GitHub CLI. Edit `pr-notes.md` with the change summary and specific review checks. Omit `--publish` for the local preview at `out/assessment.md`; append it to attach the Assessment to the pull request:
+
+```bash
+node recipes/assessment.mjs OWNER/REPO PR_NUMBER pr-notes.md
+node recipes/assessment.mjs OWNER/REPO PR_NUMBER pr-notes.md --publish
+```
+
+Visual Diff compares built base and head commits in Chromium. Install Playwright once, then omit `--publish` for `out/visual-diff.html` or append it to publish:
+
+```bash
+npm install --prefix . --no-save --package-lock=false playwright@1.60.0
+npx playwright install chromium
+node recipes/visual-diff.mjs OWNER/REPO PR_NUMBER
+node recipes/visual-diff.mjs OWNER/REPO PR_NUMBER --publish
+```
