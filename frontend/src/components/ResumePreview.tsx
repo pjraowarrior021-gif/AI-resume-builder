@@ -15,7 +15,6 @@ import {
   QrCode,
   Redo2,
   SlidersHorizontal,
-  Sparkles,
   Trash2,
   Undo2,
   X,
@@ -1329,7 +1328,7 @@ export function ResumePreview({
                               onClick={() => void handleRewriteSummaryTone(tone)}
                               className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#E5E0D8] bg-[#FAF8F5] px-2 py-0.5 text-[10px] font-semibold capitalize text-[#18181B] transition hover:border-[#9F1239] hover:text-[#9F1239] disabled:opacity-50"
                             >
-                              <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                              <Pencil className="h-2.5 w-2.5" aria-hidden="true" />
                               {summaryToneLoading === tone ? 'Rewriting...' : tone}
                             </button>
                           ))}
@@ -1465,7 +1464,7 @@ export function ResumePreview({
                                           }
                                           className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded border border-[#E5E0D8] bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#9F1239] hover:bg-[#FAF8F5]"
                                         >
-                                          <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                                          <Pencil className="h-2.5 w-2.5" aria-hidden="true" />
                                           AI
                                         </button>
                                         <button

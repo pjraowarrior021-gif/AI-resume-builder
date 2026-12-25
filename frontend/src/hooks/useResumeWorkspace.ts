@@ -47,6 +47,7 @@ export function useResumeWorkspace() {
 
   const [llmProvider, setLlmProvider] = useState('');
   const [llmModel, setLlmModel] = useState('');
+  const [llmApiKey, setLlmApiKey] = useState('');
 
   const [uploadedFilename, setUploadedFilename] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -456,6 +457,8 @@ export function useResumeWorkspace() {
     setLlmProvider,
     llmModel,
     setLlmModel,
+    llmApiKey,
+    setLlmApiKey,
     uploadedFilename,
     isUploading,
     isAnalyzing,

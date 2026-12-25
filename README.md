@@ -56,7 +56,7 @@
 
 ### Resume Studio
 
-- **32 ATS-Safe Templates across 6 Categories**: Executive & Finance, Tech & Engineering, Academic & Research, Editorial & Creative, Strategy & Consulting, and Compact & High-Density (`frontend/src/constants/templateRegistry.ts` and `python-worker/app/services/template_registry.py`), with 1:1 parity across browser preview, Web Folio HTML, PDF, and DOCX.
+- **30 ATS-Safe Templates across 6 Categories**: Executive & Finance, Tech & Engineering, Academic & Research, Editorial & Creative, Strategy & Consulting, and Compact & High-Density (`frontend/src/constants/templateRegistry.ts` and `python-worker/app/services/template_registry.py`), with 1:1 parity across browser preview, Web Folio HTML, PDF, and DOCX.
 - **Inline Sheet Editing & Section Reordering**: Edit candidate name, summary, experience bullets, and project bullets directly on the US-Letter paper canvas, switch font pairings (`Editorial Serif`, `Modern Sans`, `Classic All-Serif`), and adjust spacing (`Airy`, `Balanced`, `Compact`).
 - **Live YAML-as-Code Editor**: Edit your structured resume as YAML in the `YAML` tab with instant sync to the preview and exports.
 - **Conversational Ask Editor & Gap Tailoring**: Upload PDF/DOCX/TXT resumes, compare against a target job description, answer clarifying prompts, and apply natural-language edits (add projects, certifications, skills, or move attached images).
@@ -143,22 +143,4 @@ npm run build
 # Rust Gateway & Failover Router Tests
 cd backend-rs
 cargo test
-```
-
-## PR Artifacts
-
-The Assessment recipe requires Node.js 22+ and an authenticated GitHub CLI. Edit `pr-notes.md` with the change summary and specific review checks. Omit `--publish` for the local preview at `out/assessment.md`; append it to attach the Assessment to the pull request:
-
-```bash
-node recipes/assessment.mjs OWNER/REPO PR_NUMBER pr-notes.md
-node recipes/assessment.mjs OWNER/REPO PR_NUMBER pr-notes.md --publish
-```
-
-Visual Diff compares built base and head commits in Chromium. Install Playwright once, then omit `--publish` for `out/visual-diff.html` or append it to publish:
-
-```bash
-npm install --prefix . --no-save --package-lock=false playwright@1.60.0
-npx playwright install chromium
-node recipes/visual-diff.mjs OWNER/REPO PR_NUMBER
-node recipes/visual-diff.mjs OWNER/REPO PR_NUMBER --publish
 ```

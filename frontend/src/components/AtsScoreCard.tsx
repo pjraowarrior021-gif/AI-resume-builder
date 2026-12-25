@@ -2,9 +2,8 @@ import {
   AlertCircle,
   CheckCircle2,
   Gauge,
+  PenLine,
   Plus,
-  Sparkles,
-  Wand2,
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -267,7 +266,7 @@ export function AtsScoreCard({
         <div className="mt-3 border-t border-[#E5E0D8] pt-3">
           <div className="mb-2 flex items-center justify-between">
             <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#9F1239]">
-              <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
               Bullets Ready for Impact Upgrade ({audit.flaggedBullets.length})
             </p>
           </div>
@@ -304,7 +303,7 @@ export function AtsScoreCard({
                         </>
                       ) : (
                         <>
-                          <Sparkles className="h-3 w-3" aria-hidden="true" />
+                          <PenLine className="h-3 w-3" aria-hidden="true" />
                           Rewrite with AI
                         </>
                       )}

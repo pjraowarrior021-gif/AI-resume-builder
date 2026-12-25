@@ -569,15 +569,24 @@ export default async function handler(req) {
 
     if (path === '/cover-letter') {
       const topRole = body.resume?.experience?.[0];
+      const secondRole = body.resume?.experience?.[1];
+      const roleTitle = body.preferences?.targetRole || topRole?.role || 'Engineering Role';
+      const skills = (body.resume?.skills || []).slice(0, 6).join(', ');
+      const topBullet = topRole?.bullets?.[0] || 'Delivered reliable production systems with measurable impact.';
+      const secondBullet = topRole?.bullets?.[1] || secondRole?.bullets?.[0] || 'Collaborated closely across engineering and product to ship features on schedule.';
       return Response.json({
-        subject: `Application: ${body.preferences?.targetRole || topRole?.role || 'Engineering Role'} - ${body.resume?.contact?.name || ''}`,
+        subject: `Application: ${roleTitle} - ${body.resume?.contact?.name || 'Candidate'}`,
         salutation: 'Dear Hiring Team,',
         paragraphs: [
-          `I am excited to apply for the ${body.preferences?.targetRole || 'Software Engineer'} role. ${body.resume?.summary || ''}`,
-          topRole?.bullets?.[0] || 'I focus on building reliable, measurable production systems.',
+          `I am writing to apply for the ${roleTitle} position. ${body.resume?.summary || `I bring hands-on experience delivering production software and measurable business outcomes.`}`,
+          `Most recently as ${topRole?.role || 'a key contributor'}${topRole?.company ? ` at ${topRole.company}` : ''}, I focused on high-impact execution: ${topBullet} ${secondBullet}`,
+          skills
+            ? `My core toolkit includes ${skills}, and I would welcome the chance to discuss how this background fits your team's roadmap.`
+            : `I would welcome the opportunity to discuss how my background aligns with your team's priorities.`,
         ],
         closing: 'Sincerely,',
         signature: body.resume?.contact?.name || 'Candidate',
+        isOfflineDraft: true,
       });
     }
 

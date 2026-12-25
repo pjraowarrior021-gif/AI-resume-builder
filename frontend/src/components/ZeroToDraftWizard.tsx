@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, FileText, X } from 'lucide-react';
 import { useState } from 'react';
 import type { ResumeData } from '../types/resume';
 
@@ -117,7 +117,7 @@ export function ZeroToDraftWizard({ open, onClose, onComplete }: ZeroToDraftWiza
       <div className="w-full max-w-xl rounded-xl border border-[#DFDBD2] bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-[#E5E0D8] px-5 py-3.5">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#9F1239]" aria-hidden="true" />
+            <FileText className="h-4 w-4 text-[#9F1239]" aria-hidden="true" />
             <div>
               <h3 className="text-sm font-bold text-[#18181B]">Zero-to-Draft Resume Wizard</h3>
               <p className="text-[11px] text-[#52525B]">

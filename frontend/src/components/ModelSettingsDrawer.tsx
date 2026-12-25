@@ -1,23 +1,28 @@
-import { X } from 'lucide-react';
+import { KeyRound, X } from 'lucide-react';
 import { useId } from 'react';
 
 interface ModelSettingsDrawerProps {
   llmProvider: string;
   llmModel: string;
+  llmApiKey: string;
   onProviderChange: (value: string) => void;
   onModelChange: (value: string) => void;
+  onApiKeyChange: (value: string) => void;
   onClose: () => void;
 }
 
 export function ModelSettingsDrawer({
   llmProvider,
   llmModel,
+  llmApiKey,
   onProviderChange,
   onModelChange,
+  onApiKeyChange,
   onClose,
 }: ModelSettingsDrawerProps) {
   const providerId = useId();
   const modelId = useId();
+  const keyId = useId();
 
   return (
     <div
@@ -31,7 +36,7 @@ export function ModelSettingsDrawer({
       <div className="mx-auto max-w-[1600px]">
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="text-xs font-semibold text-[#18181B]">
-            Model Provider Override
+            Model Provider Override &amp; BYOK Key
           </p>
           <button
             type="button"
@@ -44,7 +49,7 @@ export function ModelSettingsDrawer({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
             <label htmlFor={providerId} className="mb-1 block text-xs font-medium text-[#52525B]">
               Provider Override (optional, defaults to .env)
@@ -72,6 +77,22 @@ export function ModelSettingsDrawer({
               value={llmModel}
               onChange={(e) => onModelChange(e.target.value)}
               placeholder="Leave blank to use .env LLM_MODEL"
+              className="w-full rounded-md border border-[#D6D0C4] bg-white px-3 py-2 text-xs text-[#18181B] placeholder-[#71717A] focus:border-[#9F1239] focus:outline-none focus:ring-2 focus:ring-[#9F1239]/20"
+            />
+          </div>
+
+          <div>
+            <label htmlFor={keyId} className="mb-1 flex items-center gap-1 text-xs font-medium text-[#52525B]">
+              <KeyRound className="h-3 w-3 text-[#9F1239]" aria-hidden="true" />
+              Your API Key (session only)
+            </label>
+            <input
+              id={keyId}
+              type="password"
+              autoComplete="off"
+              value={llmApiKey}
+              onChange={(e) => onApiKeyChange(e.target.value)}
+              placeholder="Stored in memory only, never persisted"
               className="w-full rounded-md border border-[#D6D0C4] bg-white px-3 py-2 text-xs text-[#18181B] placeholder-[#71717A] focus:border-[#9F1239] focus:outline-none focus:ring-2 focus:ring-[#9F1239]/20"
             />
           </div>

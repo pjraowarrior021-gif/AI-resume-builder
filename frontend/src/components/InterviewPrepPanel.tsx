@@ -1,4 +1,4 @@
-import { HelpCircle, MessageSquare, Mic, MicOff, Sparkles } from 'lucide-react';
+import { CheckCircle2, HelpCircle, MessageSquare, Mic, MicOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { gradeInterviewAnswer } from '../api/client';
 import type { InterviewPrepResponse } from '../types/resume';
@@ -182,7 +182,7 @@ export function InterviewPrepPanel({
                       onClick={() => void handleGrade(idx, item.question)}
                       className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#18181B] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#27272A] disabled:opacity-50"
                     >
-                      <Sparkles className="h-3 w-3" aria-hidden="true" />
+                      <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                       {gradingIdx === idx ? 'Evaluating...' : 'Evaluate STAR Answer'}
                     </button>
                   </div>

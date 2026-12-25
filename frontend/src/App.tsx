@@ -28,7 +28,8 @@ import { LinkedInPanel } from './components/LinkedInPanel';
 import { ModelSettingsDrawer } from './components/ModelSettingsDrawer';
 import { ResumePreview } from './components/ResumePreview';
 import { SavedVersionsDrawer } from './components/SavedVersionsDrawer';
-import { StudioHeader } from './components/StudioHeader';
+import { StudioHeader, type WorkspaceMode } from './components/StudioHeader';
+import { BlogPanel } from './components/BlogPanel';
 import { VersionDiffModal } from './components/VersionDiffModal';
 import { YamlEditorView } from './components/YamlEditorView';
 import { ZeroToDraftWizard } from './components/ZeroToDraftWizard';
@@ -44,7 +45,7 @@ const CAREER_TABS: { id: CareerTab; label: string; icon: typeof Mail }[] = [
 ];
 
 export function App() {
-  const [workspaceMode, setWorkspaceMode] = useState<'studio' | 'career'>('studio');
+  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>('studio');
   const [showSaved, setShowSaved] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showWizard, setShowWizard] = useState(false);
@@ -105,7 +106,7 @@ export function App() {
   return (
     <div
       className={`min-h-screen overflow-x-hidden transition-colors ${
-        themeMode === 'dark' ? 'bg-[#09090B] text-[#18181B]' : 'bg-[#F3F0EA] text-[#18181B]'
+        themeMode === 'dark' ? 'studio-dark' : 'bg-[#F3F0EA] text-[#18181B]'
       }`}
     >
       <StudioHeader
@@ -150,8 +151,10 @@ export function App() {
           <ModelSettingsDrawer
             llmProvider={ws.llmProvider}
             llmModel={ws.llmModel}
+            llmApiKey={ws.llmApiKey}
             onProviderChange={ws.setLlmProvider}
             onModelChange={ws.setLlmModel}
+            onApiKeyChange={ws.setLlmApiKey}
             onClose={() => setShowSettings(false)}
           />
         )}
@@ -189,7 +192,9 @@ export function App() {
           </div>
         )}
 
-        {workspaceMode === 'career' ? (
+        {workspaceMode === 'blog' ? (
+          <BlogPanel onOpenStudio={() => setWorkspaceMode('studio')} />
+        ) : workspaceMode === 'career' ? (
           <div className="mx-auto max-w-4xl space-y-4">
             <div
               role="tablist"

@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, Download, HelpCircle, LayoutTemplate, Pencil, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Download, HelpCircle, LayoutTemplate, Pencil, Target, X } from 'lucide-react';
 import { useState } from 'react';
 
 interface GuidedTourModalProps {
@@ -25,13 +25,13 @@ const TOUR_STEPS = [
     title: '3. Tailor to Any Job Posting',
     description:
       'Paste a job description (or fetch it from a job URL) on the left, then click "Rewrite with AI" on any weak bullet to add measurable impact.',
-    icon: Sparkles,
+    icon: Target,
     tip: 'Tip: Aim for quantified results (%, $, latency, or team scale) in your top 3 bullets.',
   },
   {
-    title: '4. Check Bot Readability & Download',
+    title: '4. Check Reading Order & Download',
     description:
-      'Check the Readiness Checklist and "Bot Check" tab to verify all text extracts cleanly, then click "Download PDF" or "DOCX" for a print-ready file.',
+      'Open the ATS Parser tab to verify all text extracts cleanly, then click "Download PDF" or "DOCX" for a print-ready file.',
     icon: Download,
     tip: 'Tip: Switch between Guided Mode and Pro Mode anytime in the top header.',
   },

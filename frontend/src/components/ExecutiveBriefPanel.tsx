@@ -1,4 +1,4 @@
-import { Award, Check, Copy, Sparkles } from 'lucide-react';
+import { Award, Check, Copy, FileText } from 'lucide-react';
 import { useState } from 'react';
 import type { ExecutiveBriefResponse } from '../types/resume';
 
@@ -67,7 +67,7 @@ export function ExecutiveBriefPanel({
             onClick={onGenerate}
             className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md bg-[#18181B] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
             {isGenerating ? 'Calibrating...' : brief ? 'Regenerate Brief' : 'Generate Brief'}
           </button>
         </div>

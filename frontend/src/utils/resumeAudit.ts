@@ -54,7 +54,7 @@ const CLICHE_BUZZWORDS = [
   'proven track record',
 ];
 
-const METRIC_REGEX = /(\d+%|\$\d+|\d+\+|\d+x\b|\b\d{2,}\b|\b\d+\.\d+)/i;
+const METRIC_REGEX = /(\d+%|\$\d+|\d+\+|\d+(?:x|ms|s|k|m|b|hrs?|days?|yrs?|mb|gb|tb|rps|qps)\b|\b\d{2,}\b|\b\d+\.\d+)/i;
 
 const STRONG_VERB_STARTS = new Set([
   'accelerated', 'achieved', 'architected', 'automated', 'built', 'championed',

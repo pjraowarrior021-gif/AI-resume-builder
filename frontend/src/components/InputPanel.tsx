@@ -1,4 +1,4 @@
-import { FileUp, Image as ImageIcon, Link2, Plus, Sparkles, Target, Trash2 } from 'lucide-react';
+import { FileUp, Image as ImageIcon, Link2, PenLine, Plus, Target, Trash2 } from 'lucide-react';
 import { useState, type ChangeEvent } from 'react';
 import { fetchJobFromUrl } from '../api/client';
 import type { ImagePlacement, ResumeImage, TailoringPreferences } from '../types/resume';
@@ -114,7 +114,7 @@ export function InputPanel({
                 onClick={onOpenWizard}
                 className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-md border border-[#E5E0D8] bg-white px-2.5 py-1 text-xs font-semibold text-[#9F1239] transition hover:bg-[#FFF1F2]"
               >
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
                 Start from Scratch
               </button>
             )}
@@ -267,7 +267,7 @@ export function InputPanel({
           className="mb-3 w-full rounded-md border border-[#D6D0C4] bg-white p-3 text-sm leading-relaxed text-[#18181B] placeholder-[#71717A] transition focus:border-[#9F1239] focus:outline-none focus:ring-2 focus:ring-[#9F1239]/20"
         />
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
           <div>
             <label htmlFor="target-role" className="mb-1 block text-xs font-medium text-[#52525B]">
               Target Role

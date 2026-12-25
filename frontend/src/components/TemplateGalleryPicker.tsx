@@ -1,4 +1,4 @@
-import { Check, Search, Sparkles, X } from 'lucide-react';
+import { Check, LayoutTemplate, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   QUICK_FAVORITE_IDS,
@@ -327,7 +327,7 @@ export function TemplateGalleryPicker({ selectedId, onSelect, onLoadTemplateSamp
           onClick={() => setOpen((v) => !v)}
           className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#E5E0D8] bg-[#FAF8F5] px-2.5 py-1 text-xs font-semibold text-[#18181B] transition hover:border-[#9F1239]/50 hover:text-[#9F1239]"
         >
-          <Sparkles className="h-3.5 w-3.5" style={{ color: selectedSpec.accentHex }} aria-hidden="true" />
+          <LayoutTemplate className="h-3.5 w-3.5" style={{ color: selectedSpec.accentHex }} aria-hidden="true" />
           <span>{selectedSpec.name}</span>
           <span className="rounded bg-white px-1 py-0.2 text-[10px] font-bold text-[#52525B] border border-[#E5E0D8]">
             {TEMPLATE_REGISTRY.length}
